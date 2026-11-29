@@ -301,7 +301,37 @@
   .pie-box:active { transform: scale(0.98); }
   .pie-box.exploded {
     border-color: var(--mint);
-    box-shadow: 0 0 0 4px rgba(134, 239, 172, 0.12), 0 14px 34px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 0 5px rgba(134, 239, 172, 0.2), 0 18px 40px rgba(0, 0, 0, 0.65);
+    transform: scale(1.06);
+  }
+
+  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
+    .stage-body {
+      display: grid;
+      grid-template-columns: minmax(460px, 1.45fr) minmax(290px, 1fr);
+      align-items: center;
+      gap: 16px;
+    }
+    .pie-box {
+      width: clamp(174px, min(34dvh, 18vw), 218px);
+      height: clamp(174px, min(34dvh, 18vw), 218px);
+    }
+  }
+
+  .pie-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .pie-slice-shape {
+    cursor: pointer;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, filter 0.18s ease;
+  }
+  .pie-box.exploded .pie-slice-shape {
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  }
+  .pie-slice-shape.highlighted {
+    filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95));
+  }
+  .pie-slice-shape.dimmed {
+    opacity: 0.35;
   }
 
   @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
@@ -1529,18 +1559,18 @@
   }
 
   /**
-   * Computes slice geometry with outward explosion displacement and angular separation
+   * Computes slice geometry with dramatic outward explosion displacement and angular separation
    * so individual slices (including ultra-tiny 0.000001% slices) stand apart clearly.
    */
   function computeSliceGeometry(work, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
     const cx = 50, cy = 50;
-    const r = exploded ? 31 : 46;
+    const r = exploded ? 24.5 : 46;
 
     let weights;
     if (exploded) {
-      const minFrac = 0.065;
+      const minFrac = 0.085;
       const rawFracs = cols.map(c => Math.max(0, Number(c[1]) / total));
       const boosted = rawFracs.map(f => Math.max(minFrac, f));
       const bSum = boosted.reduce((a, b) => a + b, 0);
@@ -1549,17 +1579,17 @@
       weights = cols.map(c => Math.max(0, Number(c[1]) / total));
     }
 
-    const gapRad = exploded ? 0.045 : 0;
+    const gapRad = exploded ? 0.14 : 0;
     let angle = -Math.PI / 2;
 
     return cols.map(([label, pct, hex, shadeName], idx) => {
       const frac = weights[idx];
       const rawSweep = frac * Math.PI * 2;
-      const sweep = Math.max(0.03, rawSweep - gapRad);
+      const sweep = Math.max(0.06, rawSweep - gapRad);
       const start = angle + (exploded ? gapRad / 2 : 0);
       const end = start + sweep;
       const mid = start + sweep / 2;
-      const explodeDist = exploded ? 9.5 : 0;
+      const explodeDist = exploded ? 16.5 : 0;
       const ox = cx + explodeDist * Math.cos(mid);
       const oy = cy + explodeDist * Math.sin(mid);
 
@@ -1573,8 +1603,8 @@
         ? `M ${ox} ${oy - r} A ${r} ${r} 0 1 1 ${ox - 0.01} ${oy - r} Z`
         : `M ${ox} ${oy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
 
-      const rimX = ox + r * 0.92 * Math.cos(mid);
-      const rimY = oy + r * 0.92 * Math.sin(mid);
+      const rimX = ox + r * 0.96 * Math.cos(mid);
+      const rimY = oy + r * 0.96 * Math.sin(mid);
       const lx = ox + r * 0.62 * Math.cos(mid);
       const ly = oy + r * 0.62 * Math.sin(mid);
 
@@ -1655,7 +1685,8 @@
     }).join('');
 
     targetEl.classList.toggle('exploded', Boolean(exploded));
-    targetEl.innerHTML = `<svg viewBox="0 0 100 100" aria-label="Artwork colour pie">${paths}</svg>`;
+    const viewBoxAttr = exploded ? '-24 -24 148 148' : '0 0 100 100';
+    targetEl.innerHTML = `<svg viewBox="${viewBoxAttr}" aria-label="Artwork colour pie">${paths}</svg>`;
 
     targetEl.querySelectorAll('.pie-slice-shape').forEach(pathEl => {
       const sIdx = Number(pathEl.getAttribute('data-slice-idx'));
@@ -1755,7 +1786,7 @@
       const pieRect = pieEl.getBoundingClientRect();
       const pieCenterX = pieRect.left - arenaRect.left + pieRect.width / 2;
       const pieCenterY = pieRect.top - arenaRect.top + pieRect.height / 2;
-      const pieRadiusPx = (pieRect.width / 2) * (exploded ? 0.84 : 0.9);
+      const pieRadiusPx = (pieRect.width / 2) * (exploded ? 0.68 : 0.9);
 
       leaderSvgEl.setAttribute('viewBox', `0 0 ${Math.round(arenaRect.width)} ${Math.round(arenaRect.height)}`);
 
@@ -1770,8 +1801,8 @@
         const pillCx = pillRect.left - arenaRect.left + pillRect.width / 2;
         const pillCy = pillRect.top - arenaRect.top + pillRect.height / 2;
 
-        // Point on the slice perimeter
-        const explodeShiftPx = exploded ? pieRect.width * 0.095 : 0;
+        // Point on the exploded slice outer rim
+        const explodeShiftPx = exploded ? pieRect.width * 0.14 : 0;
         const sx = pieCenterX + explodeShiftPx * Math.cos(sliceMid) + pieRadiusPx * Math.cos(sliceMid);
         const sy = pieCenterY + explodeShiftPx * Math.sin(sliceMid) + pieRadiusPx * Math.sin(sliceMid);
 
@@ -1826,11 +1857,11 @@
 
     const cx = 114;
     const cy = height / 2;
-    const r = exploded ? 60 : 78;
+    const r = exploded ? 46 : 78;
 
     let weights;
     if (exploded) {
-      const minFrac = 0.065;
+      const minFrac = 0.085;
       const boosted = cols.map(c => Math.max(minFrac, Number(c[1]) / total));
       const bSum = boosted.reduce((a, b) => a + b, 0);
       weights = boosted.map(b => b / bSum);
@@ -1838,17 +1869,17 @@
       weights = cols.map(c => Math.max(0, Number(c[1]) / total));
     }
 
-    const gapRad = exploded ? 0.045 : 0;
+    const gapRad = exploded ? 0.14 : 0;
     let angle = -Math.PI / 2;
 
     cols.forEach(([shortLbl, pct, hex], idx) => {
       const frac = weights[idx];
       const rawSweep = frac * Math.PI * 2;
-      const sweep = Math.max(0.03, rawSweep - gapRad);
+      const sweep = Math.max(0.06, rawSweep - gapRad);
       const start = angle + (exploded ? gapRad / 2 : 0);
       const end = start + sweep;
       const mid = start + sweep / 2;
-      const offset = exploded ? 10 : 0;
+      const offset = exploded ? 20 : 0;
       const ox = cx + offset * Math.cos(mid);
       const oy = cy + offset * Math.sin(mid);
 
