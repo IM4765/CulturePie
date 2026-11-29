@@ -51,7 +51,7 @@
 
   .wrap {
     width: 100%;
-    max-width: 680px;
+    max-width: 740px;
     margin: 0 auto;
     min-height: 100dvh;
     padding: max(6px, env(safe-area-inset-top)) clamp(8px, 2.2vw, 18px) max(8px, env(safe-area-inset-bottom));
@@ -61,8 +61,8 @@
     position: relative;
   }
 
-  @media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
-    .wrap { max-width: 1040px; }
+  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
+    .wrap { max-width: 1120px; }
   }
 
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -240,15 +240,55 @@
   .step-btn:disabled { opacity: 0.28; cursor: default; }
   .step-pos { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .stage-body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; justify-content: space-between; }
-  .stage-controls { display: flex; flex-direction: column; gap: 5px; }
-  .pie-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 auto; padding: 2px 0; gap: 5px; }
+  .stage-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; justify-content: space-between; }
+  .stage-controls { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+  /* Pie + Callout Leader Lines Stage */
+  .pie-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    padding: 2px 0;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .pie-callout-stage {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(185px, 265px) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pie-callout-stage.no-callout {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  @media (max-width: 640px) {
+    .pie-callout-stage {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+  }
+
+  .pie-visual-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
 
   .pie-box {
-    width: clamp(210px, min(46dvh, 72vw), 340px);
-    height: clamp(210px, min(46dvh, 72vw), 340px);
+    width: clamp(190px, min(40dvh, 58vw), 265px);
+    height: clamp(190px, min(40dvh, 58vw), 265px);
     border-radius: 999px;
-    padding: 6px;
+    padding: 5px;
     background: var(--pie-ring);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     display: flex;
@@ -257,26 +297,132 @@
     cursor: pointer;
     border: 2px solid transparent;
     transition: width 0.15s ease, height 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    position: relative;
+    z-index: 2;
   }
 
   .pie-box:hover { border-color: rgba(56, 189, 248, 0.55); }
   .pie-box:active { transform: scale(0.985); }
   .pie-box.exploded { border-color: var(--mint); }
 
-  @media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
+  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
     .stage-body {
       display: grid;
-      grid-template-columns: minmax(290px, 1.12fr) minmax(0, 1.25fr);
+      grid-template-columns: minmax(420px, 1.45fr) minmax(300px, 1fr);
       align-items: center;
-      gap: 20px;
+      gap: 18px;
     }
     .pie-box {
-      width: clamp(220px, min(68dvh, 42vw), 380px);
-      height: clamp(220px, min(68dvh, 42vw), 380px);
+      width: clamp(200px, min(52dvh, 24vw), 270px);
+      height: clamp(200px, min(52dvh, 24vw), 270px);
     }
   }
 
   .pie-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .pie-slice-shape {
+    cursor: pointer;
+    transition: opacity 0.14s ease, filter 0.14s ease;
+  }
+  .pie-slice-shape.highlighted {
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
+  }
+  .pie-slice-shape.dimmed {
+    opacity: 0.45;
+  }
+
+  /* Side Callout List with SVG Leader Lines */
+  .callout-panel {
+    width: 100%;
+    min-width: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+  }
+
+  .callout-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 800;
+  }
+
+  .callout-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .callout-item {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+  }
+
+  .callout-item:hover,
+  .callout-item.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .callout-connector-svg {
+    width: 38px;
+    height: 20px;
+    display: block;
+    overflow: visible;
+    flex-shrink: 0;
+  }
+
+  .callout-swatch-info {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .callout-shade-name {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .callout-hex-tag {
+    font-size: 0.61rem;
+    font-weight: 700;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .callout-pct-val {
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: var(--mint);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
 
   .pie-caption {
     font-size: 0.62rem;
@@ -309,7 +455,6 @@
   .opt-name { font-size: 0.78rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .opt-region { font-size: 0.61rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .type-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
   .hint-row { display: flex; flex-wrap: wrap; gap: 5px; }
 
   .hint-chip {
@@ -370,6 +515,9 @@
 
   .atlas-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .atlas-nav-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  .atlas-search-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  @media (max-width: 600px) { .atlas-search-row { grid-template-columns: 1fr; } }
 
   .atlas-preview-shell { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 0; }
 
@@ -496,12 +644,73 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 5px;
+    gap: 6px;
   }
 
   .atlas-composite-img { width: 100%; height: auto; display: block; border-radius: 8px; cursor: pointer; }
   .atlas-composite-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; flex-wrap: wrap; }
   .atlas-pie-label { font-size: 0.66rem; color: var(--muted); font-weight: 700; }
+
+  .atlas-colour-roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 5px;
+    padding-top: 2px;
+  }
+
+  .atlas-colour-entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.68rem;
+  }
+
+  .atlas-colour-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .atlas-colour-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+  }
+
+  .atlas-colour-name {
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .atlas-colour-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .atlas-colour-hex {
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .atlas-colour-pct {
+    font-weight: 700;
+    color: var(--mint);
+  }
 
   .atlas-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
   .atlas-meta-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
@@ -624,10 +833,6 @@
 
     <div class="toggles-grid">
       <label class="toggle-row">
-        <span>Alias assist (typing)</span>
-        <input id="chkAliasAssist" type="checkbox" checked>
-      </label>
-      <label class="toggle-row">
         <span>Sound &amp; haptics</span>
         <input id="chkSoundHaptics" type="checkbox" checked>
       </label>
@@ -640,7 +845,7 @@
         <input id="chkColorblind" type="checkbox">
       </label>
       <label class="toggle-row">
-        <span>Micro HEX slices (0.001+)</span>
+        <span>Micro HEX slices (0.000001+)</span>
         <input id="chkMicro" type="checkbox" checked>
       </label>
       <button id="btnPrevRound" class="btn" type="button">Previous round</button>
@@ -669,36 +874,38 @@
         <button id="gameSudden" class="pill-tab" type="button">Sudden Death</button>
         <button id="gameDaily" class="pill-tab" type="button">Daily 10</button>
       </div>
-      <div class="mode-switch">
-        <button id="modeMc" class="pill-tab active" type="button">4-Choice</button>
-        <button id="modeType" class="pill-tab" type="button">Typing</button>
-      </div>
+      <span class="round-sub">4-Choice</span>
     </div>
 
     <div class="stage-body">
       <div class="pie-stage">
-        <div id="pieContainer" class="pie-box" role="button" tabindex="0" aria-label="Click pie chart to fan out all HEX slices without revealing percentages"></div>
-        <div id="pieInspectHint" class="pie-caption">Click pie to fan out all HEX slices (percentages hidden until solved/hinted)</div>
+        <div id="pieCalloutStage" class="pie-callout-stage no-callout">
+          <div class="pie-visual-wrap">
+            <div id="pieContainer" class="pie-box" role="button" tabindex="0" aria-label="Click pie chart to fan out all HEX slices"></div>
+          </div>
+          <aside id="calloutPanel" class="callout-panel hidden" aria-label="Every artwork colour with leader lines to pie slices">
+            <div class="callout-header">
+              <span>All Colours &amp; Slice Links</span>
+              <span id="calloutCount">0 shades</span>
+            </div>
+            <div id="calloutRows" class="callout-rows"></div>
+          </aside>
+        </div>
+        <div id="pieInspectHint" class="pie-caption">Click pie to fan out all HEX slices</div>
       </div>
 
       <div class="stage-controls">
         <div class="prompt-block">
           <div id="promptKicker" class="prompt-kicker">Which public-domain artwork is this?</div>
           <div id="promptTitle" class="prompt-title">Read the colour proportions.</div>
-          <div id="promptDesc" class="prompt-desc">Every HEX shade is rendered to true scale—even tiny 0.001% accents.</div>
+          <div id="promptDesc" class="prompt-desc">Every HEX shade is represented—even tiny 0.000001% accents.</div>
         </div>
 
         <div id="mcGrid" class="grid-2x2"></div>
 
-        <div id="typeBox" class="type-row hidden">
-          <input id="typeInput" class="input" type="text" placeholder="Type title or artist..." autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false">
-          <button id="btnCheckType" class="btn btn-mint" type="button">Check</button>
-        </div>
-
         <div class="hint-row">
           <button id="hint5050" class="hint-chip" type="button">50/50</button>
-          <button id="hintPct" class="hint-chip" type="button">Show percentages</button>
-          <button id="hintLetter" class="hint-chip" type="button">Maker &amp; era</button>
+          <button id="hintPct" class="hint-chip" type="button">Show percentages &amp; lines</button>
         </div>
 
         <div class="bottom-step-bar" aria-label="Back and next work controls">
@@ -743,8 +950,8 @@
         <button id="btnBackToRound" class="btn hidden" type="button">← Back to round</button>
       </div>
     </div>
-    <div class="type-row" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
-      <input id="atlasSearch" class="input" type="search" placeholder="Search title, artist, medium, collection, hex...">
+    <div class="atlas-search-row">
+      <input id="atlasSearch" class="input" type="search" placeholder="Search title, artist, medium, collection, shade, hex...">
       <select id="atlasSelect" class="select"></select>
     </div>
     <div class="atlas-preview-shell">
@@ -775,6 +982,7 @@
               <span id="atlasPieModeLabel" class="atlas-pie-label">Click chart to toggle slice fan · All HEX values included</span>
               <a id="atlasDownloadImg" class="btn" download="culturepie-art.png">Save PNG</a>
             </div>
+            <div id="atlasColourRoster" class="atlas-colour-roster" aria-label="Complete colour shade names and HEX values"></div>
           </div>
         </div>
       </div>
@@ -788,9 +996,6 @@
 (() => {
   'use strict';
 
-  /**
-   * Six core art-historical & sculptural categories, each populated with 100 public-domain works (600 total).
-   */
   const CATEGORIES = [
     'Sculpture & Relief',
     'Renaissance & Baroque',
@@ -800,41 +1005,34 @@
     'East Asian & Decorative'
   ];
 
-  /**
-   * Builds approved Wikimedia Commons Special:FilePath URLs with explicit width parameters
-   * so requests never hit disallowed `/400px-` or `/480px-` thumbnail paths (`https://w.wiki/GHai`).
-   */
   function buildCommonsFilePathUrl(fileName, width = 640) {
     if (!fileName) return '';
     const cleaned = String(fileName).replace(/^File:/i, '').trim();
     return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(cleaned)}?width=${width}`;
   }
 
-  /**
-   * Builds a clean Wikimedia Commons File description page URL for "Open image" / "Commons File".
-   */
   function buildCommonsFilePageUrl(fileName) {
     if (!fileName) return 'https://commons.wikimedia.org/wiki/Main_Page';
     const cleaned = String(fileName).replace(/^File:/i, '').trim();
     return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cleaned)}`;
   }
 
-  // Anchor works include high-precision micro-HEX slices (down to 0.001% of total)
+  // Anchor works include ultra-tiny slices down to 0.000001% of total
   // Entry shape: [id, name, category, makerAndDate, medium, collection, paletteNote, [[shortLbl, pct, hex, shadeName], ...], tag, commonsFileName]
   const ANCHORS = [
-    ['SC001','David of Michelangelo','Sculpture & Relief','Michelangelo Buonarroti (1501–1504)','Carrara marble','Galleria dell’Accademia, Florence','Veined white Carrara marble highlights with cool stone shadow troughs, warm patina, and a 0.001% dark mineral fleck.',[['Carrara White',53.999,'#E6E2D8','Carrara Marble Highlight'],['Stone Shadow',28,'#9E9A90','Cool Marble Relief Shade'],['Warm Patina',12,'#BFB39E','Aged Stone Patina'],['Crevice Slate',6,'#6E6B64','Deep Chisel Crevice'],['Mineral Fleck',0.001,'#2B2926','Micro Marble Veining Flecks']],'nocturne',"'David' by Michelangelo Fir JBU002.jpg"],
-    ['SC002','Winged Victory of Samothrace','Sculpture & Relief','Hellenistic Greek sculptor (c. 190 BCE)','Parian marble on grey marble prow','Louvre, Paris','Luminous Parian marble drapery over grey ship prow stone with a 0.001% dark seam pinpoint.',[['Parian Marble',55.999,'#E3DFD3','Parian White Marble'],['Drapery Shade',24,'#A39E92','Folded Chiton Shadow'],['Prow Slate',14,'#5B6066','Grey Marble Ship Prow'],['Base Shadow',6,'#383B40','Recessed Plinth Shadow'],['Seam Pinpoint',0.001,'#1F2226','Micro Stone Joint Accent']],'nocturne','Nike of Samothrace Louvre IM2008.jpg'],
-    ['SC003','The Thinker','Sculpture & Relief','Auguste Rodin (cast c. 1902–1904)','Cast bronze','Musée Rodin, Paris','Rich dark-brown and olive-verdigris bronze patina with a 0.001% bright burnished highlight.',[['Bronze Umber',45.999,'#3B2F24','Dark Cast Bronze'],['Verdigris Olive',26,'#4E5D46','Oxidized Patina Green'],['Warm Highlight',18,'#7D6242','Burnished Bronze Ridge'],['Deep Patina',10,'#1F1B17','Recessed Bronze Shadow'],['Burnish Spark',0.001,'#D9B678','Micro High-Point Glint']],'nocturne','The Thinker, Musee Rodin.jpg'],
-    ['SC004','Venus de Milo','Sculpture & Relief','Alexandros of Antioch (c. 130–100 BCE)','Parian marble','Louvre, Paris','Warm ivory-cream marble tone with soft ash-grey drapery folds and a 0.001% warm ochre speck.',[['Ivory Marble',51.999,'#DFD9CC','Warm Parian Surface'],['Drapery Grey',30,'#A6A196','Himation Fold Shadow'],['Warm Seam',12,'#C4B8A2','Aged Stone Tint'],['Hollow Shade',6,'#736E65','Deep Fold Tone'],['Ochre Speck',0.001,'#8C6D46','Micro Mineral Specks']],'nocturne','Venus de Milo - Louvre MJ1278.jpg'],
-    ['SC005','Bust of Nefertiti','Sculpture & Relief','Workshop of Thutmose (c. 1345 BCE)','Painted limestone and stucco','Neues Museum, Berlin','Egyptian blue crown band, turquoise-slate inlays, warm ochre skin, and a 0.001% gold-ochre line.',[['Limestone Cream',41.999,'#DFD2B8','Stucco & Limestone'],['Ochre Flesh',28,'#B87A4B','Reddish-Brown Ochre'],['Egyptian Blue',18,'#2B6CB0','Frit Egyptian Blue'],['Crown Slate',12,'#364152','Dark Crown Relief'],['Gold Line',0.001,'#E2B13C','Micro Pigmented Edge']],'primary','Nefertiti bust - bonn 2009.jpg'],
-    ['SC006','Terracotta Army General','Sculpture & Relief','Qin Dynasty imperial workshops (c. 210 BCE)','Painted earthenware terracotta','Emperor Qinshihuang’s Mausoleum Site, Xi’an','Earthy terracotta clay tones with cinnabar, green, lacquer, and a 0.001% vermilion pigment fleck.',[['Terracotta Clay',57.999,'#9E6344','Fired Loess Terracotta'],['Clay Shadow',24,'#6E432E','Recessed Clay Tone'],['Cinnabar Trace',10,'#A83B2B','Oxidized Cinnabar Red'],['Lacquer Black',8,'#2B2623','Charcoal Lacquer Residue'],['Pigment Fleck',0.001,'#D94A2A','Micro Polychrome Trace']],'nocturne','Terracotta Army view of pit1.jpg'],
+    ['SC001','David of Michelangelo','Sculpture & Relief','Michelangelo Buonarroti (1501–1504)','Carrara marble','Galleria dell’Accademia, Florence','Veined white Carrara marble highlights with cool stone shadow troughs, warm patina, and a 0.000001% dark mineral fleck.',[['Carrara White',53.999999,'#E6E2D8','Carrara Marble Highlight'],['Stone Shadow',28,'#9E9A90','Cool Marble Relief Shade'],['Warm Patina',12,'#BFB39E','Aged Stone Patina'],['Crevice Slate',6,'#6E6B64','Deep Chisel Crevice'],['Mineral Fleck',0.000001,'#2B2926','Micro Marble Veining Flecks']],'nocturne',"'David' by Michelangelo Fir JBU002.jpg"],
+    ['SC002','Winged Victory of Samothrace','Sculpture & Relief','Hellenistic Greek sculptor (c. 190 BCE)','Parian marble on grey marble prow','Louvre, Paris','Luminous Parian marble drapery over grey ship prow stone with a 0.000001% dark seam pinpoint.',[['Parian Marble',55.999999,'#E3DFD3','Parian White Marble'],['Drapery Shade',24,'#A39E92','Folded Chiton Shadow'],['Prow Slate',14,'#5B6066','Grey Marble Ship Prow'],['Base Shadow',6,'#383B40','Recessed Plinth Shadow'],['Seam Pinpoint',0.000001,'#1F2226','Micro Stone Joint Accent']],'nocturne','Nike of Samothrace Louvre IM2008.jpg'],
+    ['SC003','The Thinker','Sculpture & Relief','Auguste Rodin (cast c. 1902–1904)','Cast bronze','Musée Rodin, Paris','Rich dark-brown and olive-verdigris bronze patina with a 0.000001% bright burnished highlight.',[['Bronze Umber',45.999999,'#3B2F24','Dark Cast Bronze'],['Verdigris Olive',26,'#4E5D46','Oxidized Patina Green'],['Warm Highlight',18,'#7D6242','Burnished Bronze Ridge'],['Deep Patina',10,'#1F1B17','Recessed Bronze Shadow'],['Burnish Spark',0.000001,'#D9B678','Micro High-Point Glint']],'nocturne','The Thinker, Musee Rodin.jpg'],
+    ['SC004','Venus de Milo','Sculpture & Relief','Alexandros of Antioch (c. 130–100 BCE)','Parian marble','Louvre, Paris','Warm ivory-cream marble tone with soft ash-grey drapery folds and a 0.000001% warm ochre speck.',[['Ivory Marble',51.999999,'#DFD9CC','Warm Parian Surface'],['Drapery Grey',30,'#A6A196','Himation Fold Shadow'],['Warm Seam',12,'#C4B8A2','Aged Stone Tint'],['Hollow Shade',6,'#736E65','Deep Fold Tone'],['Ochre Speck',0.000001,'#8C6D46','Micro Mineral Specks']],'nocturne','Venus de Milo - Louvre MJ1278.jpg'],
+    ['SC005','Bust of Nefertiti','Sculpture & Relief','Workshop of Thutmose (c. 1345 BCE)','Painted limestone and stucco','Neues Museum, Berlin','Egyptian blue crown band, turquoise-slate inlays, warm ochre skin, and a 0.000001% gold-ochre line.',[['Limestone Cream',41.999999,'#DFD2B8','Stucco & Limestone'],['Ochre Flesh',28,'#B87A4B','Reddish-Brown Ochre'],['Egyptian Blue',18,'#2B6CB0','Frit Egyptian Blue'],['Crown Slate',12,'#364152','Dark Crown Relief'],['Gold Line',0.000001,'#E2B13C','Micro Pigmented Edge']],'primary','Nefertiti bust - bonn 2009.jpg'],
+    ['SC006','Terracotta Army General','Sculpture & Relief','Qin Dynasty imperial workshops (c. 210 BCE)','Painted earthenware terracotta','Emperor Qinshihuang’s Mausoleum Site, Xi’an','Earthy terracotta clay tones with cinnabar, green, lacquer, and a 0.000001% vermilion pigment fleck.',[['Terracotta Clay',57.999999,'#9E6344','Fired Loess Terracotta'],['Clay Shadow',24,'#6E432E','Recessed Clay Tone'],['Cinnabar Trace',10,'#A83B2B','Oxidized Cinnabar Red'],['Lacquer Black',8,'#2B2623','Charcoal Lacquer Residue'],['Pigment Fleck',0.000001,'#D94A2A','Micro Polychrome Trace']],'nocturne','Terracotta Army view of pit1.jpg'],
     ['SC007','Apollo and Daphne','Sculpture & Relief','Gian Lorenzo Bernini (1622–1625)','Carrara marble','Galleria Borghese, Rome','Bright carved marble foliage and limbs with soft grey-beige undercutting.',[['Carved White',58,'#E8E4DA','Polished Carrara Marble'],['Undercut Grey',26,'#A8A398','Deep Undercut Shadow'],['Warm Stone',16,'#C7BFA9','Warm Marble Tone']],'nocturne','Apollo and Daphne Borghese.jpg'],
     ['SC008','Laocoön and His Sons','Sculpture & Relief','Agesander, Athenodoros & Polydorus (1st c. CE)','Marble','Vatican Museums, Vatican City','High-relief marble musculature with dense grey shadow pockets and warm stone surfaces.',[['Marble Surface',52,'#DFDBD0','Sculpted Marble'],['Shadow Pocket',30,'#8F8A80','Deep Relief Shadow'],['Warm Stone',18,'#BDB4A2','Aged Marble Tint']],'nocturne','Laocoon and his sons group.jpg'],
     ['SC009','Gates of Paradise (East Doors)','Sculpture & Relief','Lorenzo Ghiberti (1425–1452)','Gilded bronze','Museo dell’Opera del Duomo, Florence','Gleaming gold-leaf bronze panels set against dark oxidized bronze borders.',[['Gilded Gold',52,'#D4A437','Fire-Gilded Bronze'],['Dark Bronze',30,'#382D1E','Oxidized Bronze Ground'],['Warm Ochre',12,'#A67C2E','Burnished Gold Relief'],['Patina Umber',6,'#211B14','Deep Relief Shadow']],'primary','Ghiberti Gates of Paradise.jpg'],
     ['SC010','Bird in Space','Sculpture & Relief','Constantin Brâncuși (1923–1928)','Polished bronze','Philadelphia Museum of Art','Mirror-bright golden-brass/bronze reflections with dark bronze base and subtle slate reflections.',[['Mirror Bronze',54,'#C9A45C','Polished Bronze Sheen'],['Warm Brass',24,'#A8823E','Golden Metal Tone'],['Dark Base',14,'#2E2820','Bronze Plinth'],['Slate Reflection',8,'#6E6B62','Reflected Room Tone']],'primary','Bird in Space Brancusi.jpg'],
 
-    ['RB001','Mona Lisa','Renaissance & Baroque','Leonardo da Vinci (c. 1503–1506)','Oil on poplar panel','Louvre, Paris','Sfumato earth glazes, olive-ochre flesh, umber drapery, and a 0.001% warm lake highlight.',[['Umber Shadow',43.999,'#3B2D1F','Burnt Umber Glaze'],['Olive Ochre',26,'#7D6B44','Sfumato Olive Ochre'],['Warm Flesh',16,'#C69868','Yellow Ochre Flesh'],['Misty Teal',14,'#5F736B','Atmospheric Verdigris'],['Lake Glint',0.001,'#C45B45','Micro Madder Lip Glaze']],'nocturne','Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg'],
-    ['RB002','Girl with a Pearl Earring','Renaissance & Baroque','Johannes Vermeer (c. 1665)','Oil on canvas','Mauritshuis, The Hague','Pitch-black ground isolating natural ultramarine turban, yellow-ochre jacket, and 0.001% pearl gleam.',[['Pitch Black',47.999,'#111111','Ivory & Bone Black'],['Ochre Gold',22,'#B78A38','Yellow Ochre Jacket'],['Ultramarine',15,'#25548A','Natural Ultramarine'],['Porcelain',15,'#E6C7A8','Lead White & Vermilion'],['Pearl Gleam',0.001,'#FFFDF7','Micro Pearl Specular']],'nocturne','1665 Girl with a Pearl Earring.jpg'],
+    ['RB001','Mona Lisa','Renaissance & Baroque','Leonardo da Vinci (c. 1503–1506)','Oil on poplar panel','Louvre, Paris','Sfumato earth glazes, olive-ochre flesh, umber drapery, and a 0.000001% warm lake highlight.',[['Umber Shadow',43.999999,'#3B2D1F','Burnt Umber Glaze'],['Olive Ochre',26,'#7D6B44','Sfumato Olive Ochre'],['Warm Flesh',16,'#C69868','Yellow Ochre Flesh'],['Misty Teal',14,'#5F736B','Atmospheric Verdigris'],['Lake Glint',0.000001,'#C45B45','Micro Madder Lip Glaze']],'nocturne','Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg'],
+    ['RB002','Girl with a Pearl Earring','Renaissance & Baroque','Johannes Vermeer (c. 1665)','Oil on canvas','Mauritshuis, The Hague','Pitch-black ground isolating natural ultramarine turban, yellow-ochre jacket, and 0.000001% pearl gleam.',[['Pitch Black',47.999999,'#111111','Ivory & Bone Black'],['Ochre Gold',22,'#B78A38','Yellow Ochre Jacket'],['Ultramarine',15,'#25548A','Natural Ultramarine'],['Porcelain',15,'#E6C7A8','Lead White & Vermilion'],['Pearl Gleam',0.000001,'#FFFDF7','Micro Pearl Specular']],'nocturne','1665 Girl with a Pearl Earring.jpg'],
     ['RB003','The Birth of Venus','Renaissance & Baroque','Sandro Botticelli (c. 1485)','Tempera on canvas','Uffizi Gallery, Florence','Celadon sea-sky, alabaster flesh, rose-pink cloak, ochre hair, and a 4% laurel green accent.',[['Celadon Sky',42,'#A9C3B6','Verdigris & Lead White'],['Warm Sand',26,'#D4B68A','Yellow Ochre & Shell'],['Alabaster',18,'#E9D6BE','Egg Tempera Flesh'],['Rose Cloak',10,'#C96E68','Madder Lake Rose'],['Laurel Green',4,'#3E5238','Dark Terre Verte']],'micro','Sandro Botticelli - La nascita di Venere - Google Art Project - edited.jpg'],
     ['RB004','The Night Watch','Renaissance & Baroque','Rembrandt van Rijn (1642)','Oil on canvas','Rijksmuseum, Amsterdam','Tenebrist dark-umber shadows illuminated by crimson sash and lemon-gold buff coat.',[['Tenebrist Umber',60,'#231B14','Bitumen & Bone Black'],['Warm Bronze',20,'#6A4B2B','Raw Sienna Halftone'],['Buff Gold',12,'#D4AF5A','Lead-Tin Yellow Coat'],['Crimson Sash',8,'#B22A22','Vermilion & Lake Red']],'nocturne','The Night Watch - HD.jpg'],
     ['RB005','The Last Supper','Renaissance & Baroque','Leonardo da Vinci (c. 1495–1498)','Tempera and oil on gesso','Santa Maria delle Grazie, Milan','Architectural plaster, white tablecloth, and ultramarine and crimson apostles’ robes.',[['Plaster Ochre',40,'#8D775C','Aged Fresco Plaster'],['Table White',22,'#DDD6C8','Lead White Linen'],['Apostle Blue',20,'#3A5678','Azurite & Ultramarine'],['Crimson Robe',18,'#8F3B36','Red Lake & Vermilion']],'primary','The Last Supper - Leonardo Da Vinci - High Resolution 32x16.jpg'],
@@ -897,8 +1095,8 @@
       materials: ['Carrara marble', 'Parian marble', 'Cast bronze', 'Patinaed bronze', 'Gilded bronze', 'Limestone', 'Alabaster', 'Basalt'],
       collections: ['Louvre, Paris', 'Vatican Museums', 'British Museum, London', 'Bargello, Florence', 'Kunsthistorisches Museum, Vienna', 'Rijksmuseum, Amsterdam'],
       palettes: [
-        [['Stone White',53.999,'#E4E0D5','Carved Stone Highlight'],['Ash Shadow',28,'#9C978C','Relief Shadow'],['Warm Patina',12,'#C2B59B','Aged Surface'],['Deep Crevice',6,'#66625A','Recessed Crevice'],['Micro Fleck',0.001,'#2C2A26','Micro Stone Fleck']],
-        [['Bronze Patina',47.999,'#382D22','Dark Cast Bronze'],['Olive Sheen',26,'#4E5E48','Verdigris Patina'],['Warm Ridge',16,'#856844','Burnished Ridge'],['Shadow Core',10,'#1E1914','Deep Core Shadow'],['Glint Speck',0.001,'#D9B46A','Micro Bronze Glint']]
+        [['Stone White',53.999999,'#E4E0D5','Carved Stone Highlight'],['Ash Shadow',28,'#9C978C','Relief Shadow'],['Warm Patina',12,'#C2B59B','Aged Surface'],['Deep Crevice',6,'#66625A','Recessed Crevice'],['Micro Fleck',0.000001,'#2C2A26','Micro Stone Fleck']],
+        [['Bronze Patina',47.999999,'#382D22','Dark Cast Bronze'],['Olive Sheen',26,'#4E5E48','Verdigris Patina'],['Warm Ridge',16,'#856844','Burnished Ridge'],['Shadow Core',10,'#1E1914','Deep Core Shadow'],['Glint Speck',0.000001,'#D9B46A','Micro Bronze Glint']]
       ],
       refFiles: [
         "'David' by Michelangelo Fir JBU002.jpg",
@@ -915,8 +1113,8 @@
       materials: ['Oil on canvas', 'Oil on oak panel', 'Tempera on panel', 'Oil on copper'],
       collections: ['Louvre, Paris', 'Rijksmuseum, Amsterdam', 'Museo del Prado, Madrid', 'National Gallery, London', 'Uffizi Gallery, Florence', 'Kunsthistorisches Museum, Vienna'],
       palettes: [
-        [['Umber Ground',44.999,'#3B2D20','Raw Umber Ground'],['Ochre Ochre',25,'#B58944','Yellow Ochre'],['Crimson Lake',16,'#9E322B','Madder & Vermilion'],['Slate Blue',14,'#425C7A','Azurite & Slate'],['Lake Accent',0.001,'#E05A47','Micro Vermilion Accent']],
-        [['Warm Plaster',41.999,'#C9B698','Ochre Ground'],['Dark Drape',28,'#26201A','Bone Black & Umber'],['Linen Ivory',18,'#E2DAC8','Lead White'],['Verdigris',12,'#4F6E5C','Terre Verte'],['Gold Highlight',0.001,'#E6B93C','Micro Gold Highlight']]
+        [['Umber Ground',44.999999,'#3B2D20','Raw Umber Ground'],['Ochre Gold',25,'#B58944','Yellow Ochre'],['Crimson Lake',16,'#9E322B','Madder & Vermilion'],['Slate Blue',14,'#425C7A','Azurite & Slate'],['Lake Accent',0.000001,'#E05A47','Micro Vermilion Accent']],
+        [['Warm Plaster',41.999999,'#C9B698','Ochre Ground'],['Dark Drape',28,'#26201A','Bone Black & Umber'],['Linen Ivory',18,'#E2DAC8','Lead White'],['Verdigris',12,'#4F6E5C','Terre Verte'],['Gold Highlight',0.000001,'#E6B93C','Micro Gold Highlight']]
       ],
       refFiles: [
         'Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg',
@@ -933,8 +1131,8 @@
       materials: ['Oil on canvas', 'Oil on millboard', 'Oil on panel', 'Tempera and oil on canvas'],
       collections: ['Musée d’Orsay, Paris', 'Louvre, Paris', 'National Gallery of Art, Washington', 'Tretyakov Gallery, Moscow', 'Tate Britain, London', 'Metropolitan Museum of Art'],
       palettes: [
-        [['Foliage Green',39.999,'#3D5936','Chrome & Sap Green'],['Mist Sky',30,'#9FB2C2','Lead White & Cobalt'],['Earth Ochre',18,'#9C7A4C','Raw Sienna & Ochre'],['Terracotta',12,'#8C4332','Venetian Red'],['Signal Flecks',0.001,'#D95338','Micro Signal Pigment']],
-        [['Storm Slate',45.999,'#2D333B','Prussian & Lampblack'],['Warm Horizon',26,'#C79652','Naples & Ochre'],['Sea Teal',16,'#3E5E63','Viridian & Slate'],['Accent Red',12,'#A8382B','Vermilion Accent'],['Foam Glint',0.001,'#F4F6F8','Micro Spray Highlight']]
+        [['Foliage Green',39.999999,'#3D5936','Chrome & Sap Green'],['Mist Sky',30,'#9FB2C2','Lead White & Cobalt'],['Earth Ochre',18,'#9C7A4C','Raw Sienna & Ochre'],['Terracotta',12,'#8C4332','Venetian Red'],['Signal Flecks',0.000001,'#D95338','Micro Signal Pigment']],
+        [['Storm Slate',45.999999,'#2D333B','Prussian & Lampblack'],['Warm Horizon',26,'#C79652','Naples & Ochre'],['Sea Teal',16,'#3E5E63','Viridian & Slate'],['Accent Red',12,'#A8382B','Vermilion Accent'],['Foam Glint',0.000001,'#F4F6F8','Micro Spray Highlight']]
       ],
       refFiles: [
         'Caspar David Friedrich - Wanderer above the sea of fog.jpg',
@@ -951,8 +1149,8 @@
       materials: ['Oil on canvas', 'Pastel on paper', 'Oil on cardboard'],
       collections: ['Musée d’Orsay, Paris', 'Van Gogh Museum, Amsterdam', 'Art Institute of Chicago', 'National Gallery, London', 'Kröller-Müller Museum', 'Museo Sorolla, Madrid'],
       palettes: [
-        [['Sky Azure',39.999,'#6A96BD','Cerulean & Cobalt'],['Meadow Green',28,'#587A47','Viridian & Chrome'],['Sunlit Cream',18,'#EAE3CF','Lead White & Naples'],['Coral Accent',14,'#D46A58','Vermilion & Rose'],['Sun Spark',0.001,'#F7D43B','Micro Cadmium Spark']],
-        [['Violet Shade',35.999,'#565275','Cobalt Violet & Blue'],['Golden Sun',28,'#E2B43B','Cadmium Yellow'],['Emerald Leaf',22,'#3F6E4E','Viridian Green'],['Rose Blossom',14,'#D98A92','Rose Madder'],['Cobalt Dot',0.001,'#2563EB','Micro Cobalt Dot']]
+        [['Sky Azure',39.999999,'#6A96BD','Cerulean & Cobalt'],['Meadow Green',28,'#587A47','Viridian & Chrome'],['Sunlit Cream',18,'#EAE3CF','Lead White & Naples'],['Coral Accent',14,'#D46A58','Vermilion & Rose'],['Sun Spark',0.000001,'#F7D43B','Micro Cadmium Spark']],
+        [['Violet Shade',35.999999,'#565275','Cobalt Violet & Blue'],['Golden Sun',28,'#E2B43B','Cadmium Yellow'],['Emerald Leaf',22,'#3F6E4E','Viridian Green'],['Rose Blossom',14,'#D98A92','Rose Madder'],['Cobalt Dot',0.000001,'#2563EB','Micro Cobalt Dot']]
       ],
       refFiles: [
         'Van Gogh - Starry Night - Google Art Project.jpg',
@@ -969,8 +1167,8 @@
       materials: ['Oil on canvas', 'Oil on linen', 'Gouache and tempera on paper', 'Oil on board'],
       collections: ['Kunsthaus Zürich', 'Stedelijk Museum, Amsterdam', 'Centre Pompidou, Paris', 'Moderna Museet, Stockholm', 'Kunstmuseum Basel', 'Solomon R. Guggenheim Museum'],
       palettes: [
-        [['Primary Yellow',33.999,'#E8C531','Cadmium Yellow'],['Primary Blue',26,'#1E4482','Ultramarine & Cobalt'],['Primary Red',22,'#D13124','Cadmium Red'],['Canvas Ground',18,'#EAE5D8','Titanium White'],['Anchor Dot',0.001,'#111111','Micro Pitch Anchor']],
-        [['Charcoal Plane',41.999,'#1D2024','Ivory & Lampblack'],['Ochre Block',26,'#C79442','Yellow Ochre'],['Teal Accent',18,'#2E6F73','Viridian & Cyan'],['Coral Form',14,'#D45A4A','Vermilion Coral'],['Gold Pip',0.001,'#FACC15','Micro Gold Pip']]
+        [['Primary Yellow',33.999999,'#E8C531','Cadmium Yellow'],['Primary Blue',26,'#1E4482','Ultramarine & Cobalt'],['Primary Red',22,'#D13124','Cadmium Red'],['Canvas Ground',18,'#EAE5D8','Titanium White'],['Anchor Dot',0.000001,'#111111','Micro Pitch Anchor']],
+        [['Charcoal Plane',41.999999,'#1D2024','Ivory & Lampblack'],['Ochre Block',26,'#C79442','Yellow Ochre'],['Teal Accent',18,'#2E6F73','Viridian & Cyan'],['Coral Form',14,'#D45A4A','Vermilion Coral'],['Gold Pip',0.000001,'#FACC15','Micro Gold Pip']]
       ],
       refFiles: [
         'Piet Mondriaan, 1930 - Mondrian Composition II in Red, Blue, and Yellow.jpg',
@@ -987,8 +1185,8 @@
       materials: ['Polychrome woodblock print', 'Ink on paper scroll', 'Etching and engraving', 'Glazed ceramic and metalwork'],
       collections: ['Metropolitan Museum of Art', 'British Museum, London', 'Tokyo National Museum', 'Rijksmuseum, Amsterdam', 'Victoria and Albert Museum', 'Brooklyn Museum'],
       palettes: [
-        [['Washi Cream',45.999,'#DFD5BF','Aged Mulberry Paper'],['Prussian & Indigo',28,'#23466E','Indigo & Prussian'],['Verdigris & Moss',14,'#4A6B52','Malachite & Moss'],['Vermilion Seal',12,'#B83B2B','Cinnabar Seal Red'],['Seal Micro',0.001,'#FF3B1F','Micro Cinnabar Stamp']],
-        [['Sumi & Slate',47.999,'#2E3338','Pine Soot & Slate'],['Warm Ochre',26,'#B88D4A','Ochre & Persimmon'],['Ivory Ground',16,'#E8E2D2','Unbleached Ground'],['Cobalt Accent',10,'#2B568C','Cobalt Mineral'],['Crimson Flecks',0.001,'#C83228','Micro Crimson Flecks']]
+        [['Washi Cream',45.999999,'#DFD5BF','Aged Mulberry Paper'],['Prussian & Indigo',28,'#23466E','Indigo & Prussian'],['Verdigris & Moss',14,'#4A6B52','Malachite & Moss'],['Vermilion Seal',12,'#B83B2B','Cinnabar Seal Red'],['Seal Micro',0.000001,'#FF3B1F','Micro Cinnabar Stamp']],
+        [['Sumi & Slate',47.999999,'#2E3338','Pine Soot & Slate'],['Warm Ochre',26,'#B88D4A','Ochre & Persimmon'],['Ivory Ground',16,'#E8E2D2','Unbleached Ground'],['Cobalt Accent',10,'#2B568C','Cobalt Mineral'],['Crimson Flecks',0.000001,'#C83228','Micro Crimson Flecks']]
       ],
       refFiles: [
         'Tsunami by hokusai 19th century.jpg',
@@ -1000,9 +1198,6 @@
     }
   };
 
-  /**
-   * Assembles all 600 catalog works (100 per category) with normalized 100% slice totals.
-   */
   function buildAll600Works() {
     const byCat = new Map(CATEGORIES.map(c => [c, []]));
     ANCHORS.forEach(item => {
@@ -1082,7 +1277,7 @@
 
   const WORKS = buildAll600Works();
 
-  const STORAGE_KEY = 'culturepie_art600_v1';
+  const STORAGE_KEY = 'culturepie_art600_v2';
   const HINT_PENALTY_PER_HINT = 0.35;
   const MAX_HINT_PENALTY = 0.85;
   const MIN_NON_REPEAT_SPAN = 20;
@@ -1103,7 +1298,6 @@
     { id: 'streak12', label: '12x Unstoppable', check: p => p.bestStreak >= 12 },
     { id: 'speedster', label: 'Sub-2s Flash', check: p => p.fastSolves >= 3 },
     { id: 'purist', label: '10 No-Hint Solves', check: p => p.cleanSolves >= 10 },
-    { id: 'typist', label: '5 Typing Solves', check: p => p.typeSolves >= 5 },
     { id: 'blitz1k', label: 'Blitz 1,000+ pts', check: p => p.bestBlitz >= 1000 },
     { id: 'sudden8', label: 'Sudden Death 8+', check: p => p.bestSudden >= 8 },
     { id: 'daily10', label: 'Daily 10 Finisher', check: p => p.dailyCompleted >= 1 }
@@ -1119,7 +1313,6 @@
     dailyCompleted: 0,
     fastSolves: 0,
     cleanSolves: 0,
-    typeSolves: 0,
     badges: []
   });
 
@@ -1167,7 +1360,6 @@
 
   const state = {
     gameMode: 'classic',
-    inputMode: 'mc',
     region: 'All',
     pack: 'all',
     theme: 'midnight',
@@ -1175,7 +1367,6 @@
     microSlices: true,
     pieExploded: false,
     hintPenaltyEnabled: true,
-    aliasAssistEnabled: true,
     soundHapticsEnabled: true,
     roundNum: 1,
     points: 0,
@@ -1190,7 +1381,6 @@
     hiddenIds: new Set(),
     usedHints: new Set(),
     showPct: false,
-    showLetter: false,
     answered: false,
     runEnded: false,
     lastWasRight: null,
@@ -1208,35 +1398,34 @@
     history: [],
     seenOrder: [],
     reviewCursor: -1,
-    recent: []
+    recent: [],
+    highlightedSliceIndex: null
   };
 
   function norm(s) {
     return String(s || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9\s]/g, ' ')
+      .replace(/[^a-zA-Z0-9#\s]/g, ' ')
       .toLowerCase()
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  /**
+   * Formats percentages cleanly without rounding away ultra-tiny fractions like 0.000001%.
+   */
   function formatPct(pct) {
     const n = Number(pct);
     if (!Number.isFinite(n)) return '0%';
-    if (n > 0 && n < 0.01) return `${n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}%`;
-    if (n < 1 && String(n).includes('.')) return `${Number(n.toFixed(3))}%`;
+    if (n === 0) return '0%';
+    if (n > 0 && n < 0.0001) {
+      return `${n.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}%`;
+    }
+    if (n < 1 && String(n).includes('.')) {
+      return `${Number(n.toFixed(4))}%`;
+    }
     return `${Number(n.toFixed(2))}%`;
-  }
-
-  function isGuessMatch(rawGuess, work) {
-    const g = norm(rawGuess);
-    if (!g) return false;
-    const nTitle = norm(work.name);
-    const nMaker = norm(work.capital);
-    if (g === nTitle || g === norm(work.code)) return true;
-    if (state.aliasAssistEnabled && g.length >= 4 && nMaker.includes(g)) return true;
-    return false;
   }
 
   function todayKey() {
@@ -1336,10 +1525,10 @@
   }
 
   /**
-   * Renders the SVG pie chart to true scale or in a fanned-out view so micro-HEX slices
-   * are clickable and inspectable without revealing percentages until solved/hinted.
+   * Computes slice geometry metadata so both the pie SVG and the side callout panel
+   * share exact slice centers, angles, and leader-line endpoints—even for 0.000001% slices.
    */
-  function drawPie(targetEl, work, includePct = false, exploded = state.pieExploded) {
+  function computeSliceGeometry(work, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
     const cx = 50, cy = 50;
@@ -1347,7 +1536,7 @@
 
     let weights;
     if (exploded) {
-      const minFrac = 0.045;
+      const minFrac = 0.05;
       const rawFracs = cols.map(c => Math.max(0, Number(c[1]) / total));
       const boosted = rawFracs.map(f => Math.max(minFrac, f));
       const bSum = boosted.reduce((a, b) => a + b, 0);
@@ -1357,19 +1546,18 @@
     }
 
     let angle = -Math.PI / 2;
-
-    const paths = cols.map(([label, pct, hex, shadeName], idx) => {
+    return cols.map(([label, pct, hex, shadeName], idx) => {
       const frac = weights[idx];
       const sweep = frac * Math.PI * 2;
+      const start = angle;
       const end = angle + sweep;
-      const mid = angle + sweep / 2;
-
+      const mid = start + sweep / 2;
       const offset = exploded ? 5.2 : 0;
       const ox = cx + offset * Math.cos(mid);
       const oy = cy + offset * Math.sin(mid);
 
-      const x1 = ox + r * Math.cos(angle);
-      const y1 = oy + r * Math.sin(angle);
+      const x1 = ox + r * Math.cos(start);
+      const y1 = oy + r * Math.sin(start);
       const x2 = ox + r * Math.cos(end);
       const y2 = oy + r * Math.sin(end);
       const large = sweep > Math.PI ? 1 : 0;
@@ -1378,33 +1566,142 @@
         ? `M ${ox} ${oy - r} A ${r} ${r} 0 1 1 ${ox - 0.01} ${oy - r} Z`
         : `M ${ox} ${oy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
 
+      // Anchor point near the outer rim of the slice for leader lines
+      const rimX = ox + r * 0.86 * Math.cos(mid);
+      const rimY = oy + r * 0.86 * Math.sin(mid);
       const lx = ox + r * 0.6 * Math.cos(mid);
       const ly = oy + r * 0.6 * Math.sin(mid);
-      angle = end;
 
-      const showSliceText = (includePct || state.colorblind) && (frac >= 0.065 || exploded);
+      angle = end;
+      return {
+        idx,
+        label,
+        pct: Number(pct),
+        hex,
+        shadeName,
+        frac,
+        mid,
+        d,
+        lx,
+        ly,
+        rimX,
+        rimY
+      };
+    });
+  }
+
+  function setHighlightedSlice(idxOrNull) {
+    state.highlightedSliceIndex = idxOrNull;
+    const pieEl = document.getElementById('pieContainer');
+    const rowsEl = document.getElementById('calloutRows');
+    if (pieEl) {
+      pieEl.querySelectorAll('.pie-slice-shape').forEach(pathEl => {
+        const sIdx = Number(pathEl.getAttribute('data-slice-idx'));
+        pathEl.classList.toggle('highlighted', idxOrNull === sIdx);
+        pathEl.classList.toggle('dimmed', idxOrNull !== null && idxOrNull !== sIdx);
+      });
+    }
+    if (rowsEl) {
+      rowsEl.querySelectorAll('.callout-item').forEach(rowEl => {
+        const sIdx = Number(rowEl.getAttribute('data-slice-idx'));
+        rowEl.classList.toggle('active', idxOrNull === sIdx);
+      });
+    }
+  }
+
+  function drawPie(targetEl, work, includePct = false, exploded = state.pieExploded) {
+    const slices = computeSliceGeometry(work, exploded);
+
+    const paths = slices.map(s => {
+      const showSliceText = (includePct || state.colorblind) && (s.frac >= 0.065 || exploded);
       const sliceLabelText = includePct
-        ? `${formatPct(pct)}`
-        : (state.colorblind ? hex.replace('#', '') : '');
+        ? `${formatPct(s.pct)}`
+        : (state.colorblind ? s.hex.replace('#', '') : '');
 
       const textTag = showSliceText && sliceLabelText
-        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '5.4' : '6.5'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${sliceLabelText}</text>`
+        ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '5.2' : '6.2'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${sliceLabelText}</text>`
         : '';
 
-      const titleAttr = includePct
-        ? `${shadeName} · ${hex.toUpperCase()} · ${formatPct(pct)}`
-        : `${shadeName} · ${hex.toUpperCase()}`;
+      const titleAttr = `${s.shadeName} (${s.label}) · ${s.hex.toUpperCase()} · ${formatPct(s.pct)}`;
+      const hiClass = state.highlightedSliceIndex === s.idx
+        ? 'highlighted'
+        : (state.highlightedSliceIndex !== null ? 'dimmed' : '');
 
-      return `<g><title>${titleAttr}</title><path d="${d}" fill="${hex}" stroke="#070d19" stroke-width="${exploded ? '1.1' : '0.75'}"/>${textTag}</g>`;
+      return `<g>
+        <title>${titleAttr}</title>
+        <path class="pie-slice-shape ${hiClass}" data-slice-idx="${s.idx}" d="${s.d}" fill="${s.hex}" stroke="#070d19" stroke-width="${exploded ? '1.1' : '0.8'}"/>
+        ${textTag}
+      </g>`;
     }).join('');
 
     targetEl.classList.toggle('exploded', Boolean(exploded));
     targetEl.innerHTML = `<svg viewBox="0 0 100 100" aria-label="Artwork colour pie">${paths}</svg>`;
+
+    targetEl.querySelectorAll('.pie-slice-shape').forEach(pathEl => {
+      const sIdx = Number(pathEl.getAttribute('data-slice-idx'));
+      pathEl.addEventListener('pointerenter', () => setHighlightedSlice(sIdx));
+      pathEl.addEventListener('pointerleave', () => setHighlightedSlice(null));
+      pathEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setHighlightedSlice(state.highlightedSliceIndex === sIdx ? null : sIdx);
+      });
+    });
   }
 
   /**
-   * Renders a high-DPI PNG composite card containing the pie chart and full HEX legend.
+   * Renders EVERY colour of the artwork next to the pie chart when percentages are revealed,
+   * complete with crisp leader line connectors linking each callout card to its slice on the pie.
    */
+  function renderCalloutPanel(work, showCallouts, exploded = state.pieExploded) {
+    const stageEl = document.getElementById('pieCalloutStage');
+    const panelEl = document.getElementById('calloutPanel');
+    const rowsEl = document.getElementById('calloutRows');
+    const countEl = document.getElementById('calloutCount');
+
+    if (!showCallouts) {
+      stageEl.classList.add('no-callout');
+      panelEl.classList.add('hidden');
+      rowsEl.innerHTML = '';
+      return;
+    }
+
+    const slices = computeSliceGeometry(work, exploded);
+    stageEl.classList.remove('no-callout');
+    panelEl.classList.remove('hidden');
+    countEl.textContent = `${slices.length} ${slices.length === 1 ? 'colour' : 'colours'}`;
+
+    rowsEl.innerHTML = slices.map(s => {
+      const isActive = state.highlightedSliceIndex === s.idx;
+      const pctText = formatPct(s.pct);
+      // Leader line path from the left entry dock (x=2, y=10) to the slice rim indicator on the right (x=35, y=10)
+      const leaderSvg = `
+        <svg class="callout-connector-svg" viewBox="0 0 38 20" aria-hidden="true">
+          <polyline points="2,10 20,10 33,10" fill="none" stroke="${s.hex}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="34" cy="10" r="3" fill="${s.hex}" stroke="#f8fafc" stroke-width="1.1"/>
+        </svg>`;
+
+      return `
+        <div class="callout-item ${isActive ? 'active' : ''}" data-slice-idx="${s.idx}" title="${s.shadeName} · ${s.hex.toUpperCase()} · ${pctText}">
+          ${leaderSvg}
+          <div class="callout-swatch-info">
+            <span class="dot" style="background:${s.hex}"></span>
+            <span class="callout-shade-name">${s.shadeName}</span>
+            <span class="callout-hex-tag">${s.hex.toUpperCase()}</span>
+          </div>
+          <span class="callout-pct-val">${pctText}</span>
+        </div>`;
+    }).join('');
+
+    rowsEl.querySelectorAll('.callout-item').forEach(itemEl => {
+      const sIdx = Number(itemEl.getAttribute('data-slice-idx'));
+      itemEl.addEventListener('pointerenter', () => setHighlightedSlice(sIdx));
+      itemEl.addEventListener('pointerleave', () => setHighlightedSlice(null));
+      itemEl.addEventListener('click', () => {
+        setHighlightedSlice(state.highlightedSliceIndex === sIdx ? null : sIdx);
+      });
+    });
+  }
+
   function renderCompositeChartDataUrl(work, showPercentages = true, exploded = false) {
     const cols = work.colors;
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
@@ -1506,15 +1803,14 @@
       ctx.stroke();
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(shadeName, listX + 31, dotY);
+      ctx.fillText(`${shadeName} (${hex.toUpperCase()})`, listX + 31, dotY);
 
       ctx.fillStyle = '#86efac';
-      ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'right';
-      const rightLabel = showPercentages ? `${formatPct(pct)}  ·  ${hex.toUpperCase()}` : hex.toUpperCase();
-      ctx.fillText(rightLabel, listX + listW - 10, dotY);
+      ctx.fillText(formatPct(pct), listX + listW - 10, dotY);
     });
 
     return canvas.toDataURL('image/png');
@@ -1603,6 +1899,7 @@
     state.seenOrder = [];
     state.reviewCursor = -1;
     state.recent = [];
+    state.highlightedSliceIndex = null;
     state.dailyIndex = 0;
     state.dailyQueue = newGameMode === 'daily' ? buildDailyQueue() : [];
     if (newGameMode === 'blitz') {
@@ -1636,16 +1933,15 @@
     state.hiddenIds = new Set();
     state.usedHints = new Set();
     state.showPct = false;
-    state.showLetter = false;
     state.pieExploded = false;
     state.answered = false;
     state.lastWasRight = null;
     state.lastGuessLabel = '';
     state.lastRoundPoints = 0;
     state.lastRoundPenalty = 0;
+    state.highlightedSliceIndex = null;
     state.roundStartMs = performance.now();
     resetScorecardTransform();
-    document.getElementById('typeInput').value = '';
     document.getElementById('revealBox').classList.add('hidden');
     document.getElementById('scorecard').classList.add('hidden');
     render();
@@ -1655,6 +1951,7 @@
     if (state.reviewCursor > 0) {
       state.reviewCursor -= 1;
       state.pieExploded = false;
+      state.highlightedSliceIndex = null;
       playTone(440, 40, 'sine', 0.035);
       vibrate(10);
       render();
@@ -1665,6 +1962,7 @@
     if (state.reviewCursor < state.seenOrder.length - 1) {
       state.reviewCursor += 1;
       state.pieExploded = false;
+      state.highlightedSliceIndex = null;
       playTone(520, 40, 'sine', 0.035);
       vibrate(10);
       render();
@@ -1689,8 +1987,6 @@
       wrong.forEach(w => state.hiddenIds.add(w.code));
     } else if (hintKey === 'pct') {
       state.showPct = true;
-    } else if (hintKey === 'letter') {
-      state.showLetter = true;
     }
     render();
   }
@@ -1717,7 +2013,7 @@
       if (state.streak > profile.bestStreak) profile.bestStreak = state.streak;
 
       const mult = comboMultiplier();
-      const basePts = state.inputMode === 'type' ? 140 : 100;
+      const basePts = 100;
       const speedBonus = elapsedMs <= 2500 ? 60 : elapsedMs <= 5000 ? 30 : elapsedMs <= 8000 ? 10 : 0;
       const creditFactor = Math.max(0.15, 1 - penalty);
       const earned = Math.round((basePts + speedBonus) * mult * creditFactor);
@@ -1727,7 +2023,6 @@
 
       if (elapsedMs <= 2000) profile.fastSolves += 1;
       if (!hadHints) profile.cleanSolves += 1;
-      if (state.inputMode === 'type') profile.typeSolves += 1;
 
       if (state.streak > 0 && state.streak % 5 === 0) {
         playTone(880, 120, 'triangle', 0.06);
@@ -1776,7 +2071,7 @@
     if (atlasVisible) {
       const selCode = document.getElementById('atlasSelect').value;
       const chosen = WORKS.find(f => f.code === selCode) || state.current || WORKS[0];
-      const hexList = chosen.colors.map(([lbl, pct, hex]) => `${lbl} ${formatPct(pct)} (${hex})`).join(' · ');
+      const hexList = chosen.colors.map(([lbl, pct, hex, shadeName]) => `${shadeName} (${hex.toUpperCase()}) ${formatPct(pct)}`).join(' · ');
       return `CulturePie Atlas (600) — ${chosen.name}\n${chosen.region} · ${chosen.capital}\n${hexList}\n${window.location.href}`;
     }
 
@@ -1859,7 +2154,6 @@
   function render() {
     document.body.dataset.theme = state.theme;
     document.getElementById('chkHintPenalty').checked = state.hintPenaltyEnabled;
-    document.getElementById('chkAliasAssist').checked = state.aliasAssistEnabled;
     document.getElementById('chkSoundHaptics').checked = state.soundHapticsEnabled;
     document.getElementById('packSelect').value = state.pack;
 
@@ -1903,9 +2197,6 @@
     document.getElementById('gameSudden').classList.toggle('active', state.gameMode === 'sudden');
     document.getElementById('gameDaily').classList.toggle('active', state.gameMode === 'daily');
 
-    document.getElementById('modeMc').classList.toggle('active', state.inputMode === 'mc');
-    document.getElementById('modeType').classList.toggle('active', state.inputMode === 'type');
-
     document.getElementById('btnBottomBack').disabled = state.reviewCursor <= 0;
     document.getElementById('btnBottomNext').disabled = false;
     document.getElementById('bottomStepStatus').textContent = isInspectingPast
@@ -1913,27 +2204,26 @@
       : `Seen ${state.seenOrder.length} work${state.seenOrder.length === 1 ? '' : 's'}`;
 
     drawPie(document.getElementById('pieContainer'), displayedWork, pctRevealed, state.pieExploded);
+    renderCalloutPanel(displayedWork, pctRevealed, state.pieExploded);
+
     document.getElementById('pieInspectHint').textContent = state.pieExploded
-      ? (pctRevealed ? 'Fanned view (all HEX slices visible) · Click to collapse' : 'Fanned view (all HEX slices visible, % hidden) · Click to collapse')
-      : (pctRevealed ? 'Click pie to fan out all HEX slices' : 'Click pie to fan out all HEX slices (% hidden)');
+      ? (pctRevealed ? 'Fanned view + leader lines active · Click pie to collapse' : 'Fanned view (all HEX slices visible, % hidden) · Click pie to collapse')
+      : (pctRevealed ? 'Leader lines active · Click pie to fan out slices' : 'Click pie to fan out slices');
 
     document.getElementById('hint5050').classList.toggle('used', state.usedHints.has('5050'));
     document.getElementById('hintPct').classList.toggle('used', state.usedHints.has('pct'));
-    document.getElementById('hintLetter').classList.toggle('used', state.usedHints.has('letter'));
 
     const mcGrid = document.getElementById('mcGrid');
-    const typeBox = document.getElementById('typeBox');
     const hintRow = document.querySelector('.hint-row');
     const rev = document.getElementById('revealBox');
     const sc = document.getElementById('scorecard');
 
     if (isInspectingPast) {
       mcGrid.classList.add('hidden');
-      typeBox.classList.add('hidden');
       hintRow.classList.add('hidden');
       sc.classList.add('hidden');
-      const swatches = activeColors(displayedWork).map(([n, p, h]) =>
-        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${h.toUpperCase()} (${formatPct(p)})</span>`
+      const swatches = activeColors(displayedWork).map(([n, p, h, shadeName]) =>
+        `<span class="swatch"><span class="dot" style="background:${h}"></span>${shadeName} (${h.toUpperCase()}) · ${formatPct(p)}</span>`
       ).join('');
       rev.innerHTML = `<div><strong>${displayedWork.name}</strong> · ${displayedWork.capital} · <em>${displayedWork.region}</em></div><div class="swatch-row">${swatches}</div>`;
       rev.classList.remove('hidden');
@@ -1942,37 +2232,23 @@
 
     if (state.answered) {
       mcGrid.classList.add('hidden');
-      typeBox.classList.add('hidden');
       hintRow.classList.add('hidden');
     } else {
       hintRow.classList.remove('hidden');
-      if (state.inputMode === 'mc') {
-        mcGrid.classList.remove('hidden');
-        typeBox.classList.add('hidden');
-        mcGrid.innerHTML = '';
-        state.options.forEach(opt => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'opt-btn';
-          if (state.hiddenIds.has(opt.code)) btn.style.opacity = '0.25';
-          btn.innerHTML = `<span class="opt-name">${opt.name}</span><span class="opt-region">${opt.region}</span>`;
-          btn.addEventListener('click', () => answerRound(opt.code === state.current.code, opt.name));
-          mcGrid.appendChild(btn);
-        });
-      } else {
-        mcGrid.classList.add('hidden');
-        typeBox.classList.remove('hidden');
-      }
+      mcGrid.classList.remove('hidden');
+      mcGrid.innerHTML = '';
+      state.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt-btn';
+        if (state.hiddenIds.has(opt.code)) btn.style.opacity = '0.25';
+        btn.innerHTML = `<span class="opt-name">${opt.name}</span><span class="opt-region">${opt.region}</span>`;
+        btn.addEventListener('click', () => answerRound(opt.code === state.current.code, opt.name));
+        mcGrid.appendChild(btn);
+      });
     }
 
     const lines = [];
-    if (state.showLetter && !state.answered) lines.push(`Maker &amp; Era: <strong>${state.current.capital}</strong> · ${state.current.region}`);
-    if (state.showPct && !state.answered) {
-      const swatches = activeColors(state.current).map(([n, p, h]) =>
-        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${h.toUpperCase()} (${formatPct(p)})</span>`
-      ).join('');
-      lines.push(`<div class="swatch-row">${swatches}</div>`);
-    }
     if (state.hintPenaltyEnabled && state.usedHints.size > 0 && !state.answered) {
       const penPct = Math.round(currentHintPenalty() * 100);
       lines.push(`Hint penalty active: -${penPct}% round credit`);
@@ -2007,8 +2283,8 @@
       document.getElementById('scCountryLine').innerHTML =
         `<strong>${state.current.name}</strong> · ${state.current.capital} · <em>${state.current.languages}</em>`;
 
-      document.getElementById('scSwatches').innerHTML = activeColors(state.current).map(([n, p, h]) =>
-        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${h.toUpperCase()} (${formatPct(p)})</span>`
+      document.getElementById('scSwatches').innerHTML = activeColors(state.current).map(([n, p, h, shadeName]) =>
+        `<span class="swatch"><span class="dot" style="background:${h}"></span>${shadeName} (${h.toUpperCase()}) · ${formatPct(p)}</span>`
       ).join('');
 
       document.getElementById('scPoints').textContent = `+${state.lastRoundPoints}`;
@@ -2034,7 +2310,7 @@
       norm(f.languages).includes(q) ||
       norm(f.officialColorNote).includes(q) ||
       norm(f.region).includes(q) ||
-      f.colors.some(c => norm(c[3]).includes(q) || norm(c[2]).includes(q))
+      f.colors.some(c => norm(c[3]).includes(q) || norm(c[0]).includes(q) || norm(c[2]).includes(q))
     );
     return list.length ? list : base;
   }
@@ -2052,9 +2328,6 @@
     renderAtlas(nextWork.code);
   }
 
-  /**
-   * Renders a fallback proportional palette plate when a remote image cannot be loaded.
-   */
   function renderFallbackPlate(plateEl, work) {
     const cols = work.colors || [];
     const total = cols.reduce((acc, c) => acc + Math.max(0.01, Number(c[1])), 0) || 100;
@@ -2064,10 +2337,6 @@
     }).join('');
   }
 
-  /**
-   * Renders the Atlas view with side-by-side reference image (using approved Special:FilePath?width=640,
-   * automatic fallback to ?width=320, and palette-plate fallback) plus full HEX composite chart.
-   */
   function renderAtlas(forcedCode = null) {
     const list = getFilteredAtlasList();
     const sel = document.getElementById('atlasSelect');
@@ -2136,6 +2405,24 @@
     const dlLink = document.getElementById('atlasDownloadImg');
     dlLink.href = compositeDataUrl;
     dlLink.download = `${chosen.code.toLowerCase()}-colour-chart.png`;
+
+    // Explicitly list every colour's exact shade/hue name and HEX value in the Atlas
+    const rosterEl = document.getElementById('atlasColourRoster');
+    rosterEl.innerHTML = chosen.colors.map(([shortLbl, pct, hex, shadeName]) => {
+      const exactName = shadeName || shortLbl;
+      const exactHex = String(hex).toUpperCase();
+      return `
+        <div class="atlas-colour-entry">
+          <div class="atlas-colour-left">
+            <span class="atlas-colour-dot" style="background:${exactHex}"></span>
+            <span class="atlas-colour-name" title="${exactName}">${exactName}</span>
+          </div>
+          <div class="atlas-colour-right">
+            <span class="atlas-colour-hex">${exactHex}</span>
+            <span class="atlas-colour-pct">${formatPct(pct)}</span>
+          </div>
+        </div>`;
+    }).join('');
 
     document.getElementById('atlasInfo').innerHTML = `
       <div><strong>${chosen.name}</strong> · ${chosen.region} · <em>Public Domain</em></div>
@@ -2299,22 +2586,8 @@
   document.getElementById('gameSudden').addEventListener('click', () => resetRun('sudden'));
   document.getElementById('gameDaily').addEventListener('click', () => resetRun('daily'));
 
-  document.getElementById('modeMc').addEventListener('click', () => { state.inputMode = 'mc'; render(); });
-  document.getElementById('modeType').addEventListener('click', () => { state.inputMode = 'type'; render(); });
-
-  document.getElementById('btnCheckType').addEventListener('click', () => {
-    const raw = document.getElementById('typeInput').value.trim();
-    if (!norm(raw)) return;
-    answerRound(isGuessMatch(raw, state.current), raw);
-  });
-
-  document.getElementById('typeInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCheckType').click(); }
-  });
-
   document.getElementById('hint5050').addEventListener('click', () => useHint('5050'));
   document.getElementById('hintPct').addEventListener('click', () => useHint('pct'));
-  document.getElementById('hintLetter').addEventListener('click', () => useHint('letter'));
 
   document.getElementById('regionSelect').addEventListener('change', (e) => {
     state.region = e.target.value;
@@ -2328,7 +2601,6 @@
     else render();
   });
   document.getElementById('themeSelect').addEventListener('change', (e) => { state.theme = e.target.value; render(); });
-  document.getElementById('chkAliasAssist').addEventListener('change', (e) => { state.aliasAssistEnabled = e.target.checked; });
   document.getElementById('chkSoundHaptics').addEventListener('change', (e) => { state.soundHapticsEnabled = e.target.checked; });
   document.getElementById('chkColorblind').addEventListener('change', (e) => { state.colorblind = e.target.checked; render(); });
   document.getElementById('chkMicro').addEventListener('change', (e) => { state.microSlices = e.target.checked; render(); });
