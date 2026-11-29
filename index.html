@@ -349,70 +349,6 @@
     font-weight: 900;
   }
 
-  .pie-box:hover { border-color: rgba(56, 189, 248, 0.65); }
-  .pie-box:active { transform: scale(0.98); }
-  .pie-box.exploded {
-    border-color: var(--mint);
-    box-shadow: 0 0 0 5px rgba(134, 239, 172, 0.2), 0 18px 40px rgba(0, 0, 0, 0.65);
-    transform: scale(1.06);
-  }
-
-  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .stage-body {
-      display: grid;
-      grid-template-columns: minmax(460px, 1.45fr) minmax(290px, 1fr);
-      align-items: center;
-      gap: 16px;
-    }
-    .pie-box {
-      width: clamp(174px, min(34dvh, 18vw), 218px);
-      height: clamp(174px, min(34dvh, 18vw), 218px);
-    }
-  }
-
-  .pie-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-  .pie-slice-shape {
-    cursor: pointer;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, filter 0.18s ease;
-  }
-  .pie-box.exploded .pie-slice-shape {
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
-  }
-  .pie-slice-shape.highlighted {
-    filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95));
-  }
-  .pie-slice-shape.dimmed {
-    opacity: 0.35;
-  }
-
-  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .stage-body {
-      display: grid;
-      grid-template-columns: minmax(460px, 1.45fr) minmax(290px, 1fr);
-      align-items: center;
-      gap: 16px;
-    }
-    .pie-box {
-      width: clamp(174px, min(34dvh, 18vw), 218px);
-      height: clamp(174px, min(34dvh, 18vw), 218px);
-    }
-  }
-
-  .pie-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-  .pie-slice-shape {
-    cursor: pointer;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, filter 0.15s ease;
-  }
-  .pie-slice-shape.highlighted {
-    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
-  }
-  .pie-slice-shape.dimmed {
-    opacity: 0.42;
-  }
-
-  /* Desktop/Tablet radial perimeter layer + responsive around-chart ring */
   .radial-leader-overlay {
     position: absolute;
     inset: 0;
@@ -1610,11 +1546,6 @@
     return pick;
   }
 
-  /**
-   * Computes slice geometry with unmistakable radial explosion displacement and
-   * non-overlapping radial wedges so every individual slice (including
-   * 0.000001% micro-slices) separates cleanly from its neighbors and center.
-   */
   function computeSliceGeometry(work, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
@@ -1622,9 +1553,6 @@
     const cx = 50, cy = 50;
 
     if (exploded) {
-      // Compute proportional wedge angles with a minimum angular span so micro-slices
-      // form full visible wedges rather than hairline slivers, then displace each slice
-      // radially outward along its own bisector with clear radial & angular separation.
       const minSweep = (Math.PI * 2) / Math.max(12, count * 2.4);
       const rawSweeps = cols.map(([, pct]) => Math.max(minSweep, (Math.max(0, Number(pct)) / total) * Math.PI * 2));
       const sumRaw = rawSweeps.reduce((a, b) => a + b, 0) || (Math.PI * 2);
@@ -1646,8 +1574,6 @@
         const mid = start + sweep / 2;
         cursor += fullSweep;
 
-        // Alternate radial push slightly on adjacent slices and push micro-slices further out
-        // so neighboring wedges never touch or collide at any radius.
         const stagger = (idx % 2 === 0 ? 2.2 : -1.4);
         const microBoost = isMicro ? 6.5 : 0;
         const dist = baseExplode + stagger + microBoost;
@@ -1664,8 +1590,6 @@
         const y2In = oy + rInner * Math.sin(end);
         const large = sweep > Math.PI ? 1 : 0;
 
-        // Annular sector (donut wedge) pushed outward from the origin hub:
-        // clearly detached from the center hub AND separated from adjacent slices.
         const d = [
           `M ${x1In.toFixed(3)} ${y1In.toFixed(3)}`,
           `L ${x1Out.toFixed(3)} ${y1Out.toFixed(3)}`,
@@ -1786,7 +1710,6 @@
   function drawPie(targetEl, work, includePct = false, exploded = state.pieExploded) {
     const slices = computeSliceGeometry(work, exploded);
 
-    // Clear center hub ring + radial origin tick marks in exploded mode so separation is unmistakable
     const hubRing = exploded
       ? `<g pointer-events="none">
           <circle cx="50" cy="50" r="8.5" fill="none" stroke="rgba(148,163,184,0.35)" stroke-dasharray="2 2" stroke-width="1"/>
@@ -1802,7 +1725,6 @@
       : '';
 
     const paths = slices.map(s => {
-      // Only show percentage text when percentages are explicitly revealed (includePct)
       const showPctText = includePct && (s.frac >= 0.085 || exploded);
       const pctLabelText = includePct ? `${formatPct(s.pct)}` : '';
 
@@ -1810,7 +1732,6 @@
         ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '4.1' : '5.8'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${pctLabelText}</text>`
         : '';
 
-      // In exploded mode, show a clean slice index (1..N) outside the wedge rim without revealing %
       const indexBadgeTag = exploded
         ? `<g pointer-events="none">
             <circle cx="${s.badgeX.toFixed(1)}" cy="${s.badgeY.toFixed(1)}" r="3.6" fill="#070d19" stroke="${s.isMicro ? '#fbbf24' : '#f8fafc'}" stroke-width="0.9"/>
@@ -1849,10 +1770,6 @@
     });
   }
 
-  /**
-   * Positions every artwork colour around the perimeter of the pie chart and draws
-   * SVG leader lines connecting each callout directly to its corresponding slice.
-   */
   function renderRadialCallouts(work, showCallouts, exploded = state.pieExploded) {
     const arenaEl = document.getElementById('radialArena');
     const desktopRingEl = document.getElementById('radialDesktopRing');
@@ -1876,7 +1793,6 @@
     mobileRingEl.classList.remove('hidden');
     leaderSvgEl.classList.remove('hidden');
 
-    // Mobile ring: compact pills arranged around the chart
     mobileRingEl.innerHTML = slices.map(s => {
       const pctStr = formatPct(s.pct);
       return `
@@ -1888,10 +1804,8 @@
         </button>`;
     }).join('');
 
-    // Desktop/Tablet radial perimeter layout around the centered pie chart
     const count = slices.length;
     const pillsHtml = slices.map((s, idx) => {
-      // Distribute evenly around a full perimeter ellipse so even tiny slices get clean radial seats
       const theta = -Math.PI / 2 + (idx / count) * Math.PI * 2;
       const rxPct = 37;
       const ryPct = 39;
@@ -1915,7 +1829,6 @@
 
     desktopRingEl.innerHTML = pillsHtml;
 
-    // Bind hover/click interactions on all pills
     [desktopRingEl, mobileRingEl].forEach(ring => {
       ring.querySelectorAll('.radial-callout-pill').forEach(pill => {
         const sIdx = Number(pill.getAttribute('data-slice-idx'));
@@ -1927,7 +1840,6 @@
       });
     });
 
-    // Compute exact pixel leader lines from each slice rim on the pie to its radial callout pill
     requestAnimationFrame(() => {
       const arenaRect = arenaEl.getBoundingClientRect();
       const pieEl = document.getElementById('pieContainer');
@@ -1951,12 +1863,10 @@
         const pillCx = pillRect.left - arenaRect.left + pillRect.width / 2;
         const pillCy = pillRect.top - arenaRect.top + pillRect.height / 2;
 
-        // Point on the exploded slice outer rim
         const explodeShiftPx = exploded ? pieRect.width * 0.14 : 0;
         const sx = pieCenterX + explodeShiftPx * Math.cos(sliceMid) + pieRadiusPx * Math.cos(sliceMid);
         const sy = pieCenterY + explodeShiftPx * Math.sin(sliceMid) + pieRadiusPx * Math.sin(sliceMid);
 
-        // Edge of callout pill closest to the pie center
         const dx = pieCenterX - pillCx;
         const dy = pieCenterY - pillCy;
         const halfW = pillRect.width / 2;
@@ -2016,7 +1926,6 @@
       const gapRad = Math.min(0.24, slotSpan * 0.24);
 
       cols.forEach(([shortLbl, pct, hex], idx) => {
-        const trueFrac = Math.max(0, Number(pct) / total);
         const isMicro = Number(pct) > 0 && Number(pct) < 1;
         const start = -Math.PI / 2 + idx * slotSpan + gapRad / 2;
         const sweep = Math.max(0.22, slotSpan - gapRad);
@@ -2414,6 +2323,8 @@
     await copyToClipboard(summary);
   }
 
+  const pieContainerEl = document.getElementById('pieContainer');
+
   function render() {
     document.body.setAttribute('data-theme', state.theme || 'midnight');
 
@@ -2737,7 +2648,6 @@
     else startRound(null, true);
   }
 
-  const pieContainerEl = document.getElementById('pieContainer');
   function togglePieExplode() {
     state.pieExploded = !state.pieExploded;
     playTone(state.pieExploded ? 600 : 460, 45, 'sine', 0.035);
