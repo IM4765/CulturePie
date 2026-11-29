@@ -283,8 +283,8 @@
   }
 
   .pie-box {
-    width: clamp(168px, min(33dvh, 46vw), 214px);
-    height: clamp(168px, min(33dvh, 46vw), 214px);
+    width: clamp(180px, min(35dvh, 48vw), 232px);
+    height: clamp(180px, min(35dvh, 48vw), 232px);
     border-radius: 999px;
     padding: 5px;
     background: var(--pie-ring);
@@ -294,7 +294,59 @@
     justify-content: center;
     cursor: pointer;
     border: 2px solid rgba(148, 163, 184, 0.18);
-    transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+    transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-radius 0.22s ease;
+  }
+
+  .pie-box:hover { border-color: rgba(56, 189, 248, 0.65); }
+  .pie-box:active { transform: scale(0.98); }
+  .pie-box.exploded {
+    width: clamp(248px, min(46dvh, 66vw), 324px);
+    height: clamp(248px, min(46dvh, 66vw), 324px);
+    border-radius: 22px;
+    border-color: var(--mint);
+    background: rgba(11, 19, 36, 0.78);
+    box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.25), 0 18px 42px rgba(0, 0, 0, 0.7);
+    transform: scale(1.02);
+  }
+
+  @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
+    .stage-body {
+      display: grid;
+      grid-template-columns: minmax(480px, 1.45fr) minmax(290px, 1fr);
+      align-items: center;
+      gap: 16px;
+    }
+    .pie-box {
+      width: clamp(186px, min(35dvh, 19vw), 232px);
+      height: clamp(186px, min(35dvh, 19vw), 232px);
+    }
+    .pie-box.exploded {
+      width: clamp(264px, min(48dvh, 28vw), 336px);
+      height: clamp(264px, min(48dvh, 28vw), 336px);
+    }
+  }
+
+  .pie-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .pie-slice-shape {
+    cursor: pointer;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, filter 0.18s ease;
+  }
+  .pie-box.exploded .pie-slice-shape {
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72));
+  }
+  .pie-slice-shape.highlighted {
+    filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.98));
+  }
+  .pie-slice-shape.dimmed {
+    opacity: 0.32;
+  }
+
+  .slice-id-badge {
+    pointer-events: none;
+    user-select: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 900;
   }
 
   .pie-box:hover { border-color: rgba(56, 189, 248, 0.65); }
@@ -1559,56 +1611,125 @@
   }
 
   /**
-   * Computes slice geometry with dramatic outward explosion displacement and angular separation
-   * so individual slices (including ultra-tiny 0.000001% slices) stand apart clearly.
+   * Computes slice geometry with unmistakable radial explosion displacement and
+   * non-overlapping radial wedges so every individual slice (including
+   * 0.000001% micro-slices) separates cleanly from its neighbors and center.
    */
   function computeSliceGeometry(work, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
+    const count = cols.length;
     const cx = 50, cy = 50;
-    const r = exploded ? 24.5 : 46;
 
-    let weights;
     if (exploded) {
-      const minFrac = 0.085;
-      const rawFracs = cols.map(c => Math.max(0, Number(c[1]) / total));
-      const boosted = rawFracs.map(f => Math.max(minFrac, f));
-      const bSum = boosted.reduce((a, b) => a + b, 0);
-      weights = boosted.map(b => b / bSum);
-    } else {
-      weights = cols.map(c => Math.max(0, Number(c[1]) / total));
+      // Compute proportional wedge angles with a minimum angular span so micro-slices
+      // form full visible wedges rather than hairline slivers, then displace each slice
+      // radially outward along its own bisector with clear radial & angular separation.
+      const minSweep = (Math.PI * 2) / Math.max(12, count * 2.4);
+      const rawSweeps = cols.map(([, pct]) => Math.max(minSweep, (Math.max(0, Number(pct)) / total) * Math.PI * 2));
+      const sumRaw = rawSweeps.reduce((a, b) => a + b, 0) || (Math.PI * 2);
+      const normSweeps = rawSweeps.map(w => (w / sumRaw) * Math.PI * 2);
+
+      const rInner = 8.5;
+      const rOuter = 23.5;
+      const baseExplode = 19.5;
+      const gapAngle = 0.055;
+
+      let cursor = -Math.PI / 2;
+      return cols.map(([label, pct, hex, shadeName], idx) => {
+        const trueFrac = Math.max(0, Number(pct) / total);
+        const isMicro = Number(pct) > 0 && Number(pct) < 1;
+        const fullSweep = normSweeps[idx];
+        const start = cursor + Math.min(gapAngle * 0.5, fullSweep * 0.14);
+        const end = cursor + fullSweep - Math.min(gapAngle * 0.5, fullSweep * 0.14);
+        const sweep = Math.max(0.08, end - start);
+        const mid = start + sweep / 2;
+        cursor += fullSweep;
+
+        // Alternate radial push slightly on adjacent slices and push micro-slices further out
+        // so neighboring wedges never touch or collide at any radius.
+        const stagger = (idx % 2 === 0 ? 2.2 : -1.4);
+        const microBoost = isMicro ? 6.5 : 0;
+        const dist = baseExplode + stagger + microBoost;
+        const ox = cx + dist * Math.cos(mid);
+        const oy = cy + dist * Math.sin(mid);
+
+        const x1In = ox + rInner * Math.cos(start);
+        const y1In = oy + rInner * Math.sin(start);
+        const x1Out = ox + rOuter * Math.cos(start);
+        const y1Out = oy + rOuter * Math.sin(start);
+        const x2Out = ox + rOuter * Math.cos(end);
+        const y2Out = oy + rOuter * Math.sin(end);
+        const x2In = ox + rInner * Math.cos(end);
+        const y2In = oy + rInner * Math.sin(end);
+        const large = sweep > Math.PI ? 1 : 0;
+
+        // Annular sector (donut wedge) pushed outward from the origin hub:
+        // clearly detached from the center hub AND separated from adjacent slices.
+        const d = [
+          `M ${x1In.toFixed(3)} ${y1In.toFixed(3)}`,
+          `L ${x1Out.toFixed(3)} ${y1Out.toFixed(3)}`,
+          `A ${rOuter} ${rOuter} 0 ${large} 1 ${x2Out.toFixed(3)} ${y2Out.toFixed(3)}`,
+          `L ${x2In.toFixed(3)} ${y2In.toFixed(3)}`,
+          `A ${rInner} ${rInner} 0 ${large} 0 ${x1In.toFixed(3)} ${y1In.toFixed(3)}`,
+          'Z'
+        ].join(' ');
+
+        const rMid = (rInner + rOuter) * 0.5;
+        const lx = ox + rMid * Math.cos(mid);
+        const ly = oy + rMid * Math.sin(mid);
+        const badgeX = ox + (rOuter + 5.6) * Math.cos(mid);
+        const badgeY = oy + (rOuter + 5.6) * Math.sin(mid);
+        const rimX = ox + rOuter * Math.cos(mid);
+        const rimY = oy + rOuter * Math.sin(mid);
+
+        return {
+          idx,
+          label,
+          pct: Number(pct),
+          hex,
+          shadeName,
+          frac: trueFrac,
+          isMicro,
+          mid,
+          d,
+          lx,
+          ly,
+          badgeX,
+          badgeY,
+          rimX,
+          rimY
+        };
+      });
     }
 
-    const gapRad = exploded ? 0.14 : 0;
+    const r = 46;
     let angle = -Math.PI / 2;
-
     return cols.map(([label, pct, hex, shadeName], idx) => {
-      const frac = weights[idx];
-      const rawSweep = frac * Math.PI * 2;
-      const sweep = Math.max(0.06, rawSweep - gapRad);
-      const start = angle + (exploded ? gapRad / 2 : 0);
+      const frac = Math.max(0, Number(pct) / total);
+      const sweep = frac * Math.PI * 2;
+      const start = angle;
       const end = start + sweep;
       const mid = start + sweep / 2;
-      const explodeDist = exploded ? 16.5 : 0;
-      const ox = cx + explodeDist * Math.cos(mid);
-      const oy = cy + explodeDist * Math.sin(mid);
 
-      const x1 = ox + r * Math.cos(start);
-      const y1 = oy + r * Math.sin(start);
-      const x2 = ox + r * Math.cos(end);
-      const y2 = oy + r * Math.sin(end);
+      const x1 = cx + r * Math.cos(start);
+      const y1 = cy + r * Math.sin(start);
+      const x2 = cx + r * Math.cos(end);
+      const y2 = cy + r * Math.sin(end);
       const large = sweep > Math.PI ? 1 : 0;
 
-      const d = !exploded && frac >= 0.999
-        ? `M ${ox} ${oy - r} A ${r} ${r} 0 1 1 ${ox - 0.01} ${oy - r} Z`
-        : `M ${ox} ${oy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
+      const d = frac >= 0.999
+        ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+        : `M ${cx} ${cy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
 
-      const rimX = ox + r * 0.96 * Math.cos(mid);
-      const rimY = oy + r * 0.96 * Math.sin(mid);
-      const lx = ox + r * 0.62 * Math.cos(mid);
-      const ly = oy + r * 0.62 * Math.sin(mid);
+      const lx = cx + r * 0.62 * Math.cos(mid);
+      const ly = cy + r * 0.62 * Math.sin(mid);
+      const badgeX = lx;
+      const badgeY = ly;
+      const rimX = cx + r * Math.cos(mid);
+      const rimY = cy + r * Math.sin(mid);
 
-      angle += rawSweep;
+      angle += sweep;
       return {
         idx,
         label,
@@ -1616,10 +1737,13 @@
         hex,
         shadeName,
         frac,
+        isMicro: Number(pct) > 0 && Number(pct) < 1,
         mid,
         d,
         lx,
         ly,
+        badgeX,
+        badgeY,
         rimX,
         rimY
       };
@@ -1662,31 +1786,57 @@
   function drawPie(targetEl, work, includePct = false, exploded = state.pieExploded) {
     const slices = computeSliceGeometry(work, exploded);
 
-    const paths = slices.map(s => {
-      const showSliceText = (includePct || state.colorblind) && (s.frac >= 0.085 || exploded);
-      const sliceLabelText = includePct
-        ? `${formatPct(s.pct)}`
-        : (state.colorblind ? s.hex.replace('#', '') : '');
+    // Clear center hub ring + radial origin tick marks in exploded mode so separation is unmistakable
+    const hubRing = exploded
+      ? `<g pointer-events="none">
+          <circle cx="50" cy="50" r="8.5" fill="none" stroke="rgba(148,163,184,0.35)" stroke-dasharray="2 2" stroke-width="1"/>
+          <circle cx="50" cy="50" r="2.2" fill="rgba(134,239,172,0.75)"/>
+          ${slices.map(s => {
+            const xA = 50 + 9.2 * Math.cos(s.mid);
+            const yA = 50 + 9.2 * Math.sin(s.mid);
+            const xB = 50 + 14.5 * Math.cos(s.mid);
+            const yB = 50 + 14.5 * Math.sin(s.mid);
+            return `<line x1="${xA.toFixed(1)}" y1="${yA.toFixed(1)}" x2="${xB.toFixed(1)}" y2="${yB.toFixed(1)}" stroke="${s.hex}" stroke-width="1" stroke-dasharray="1.5 1.5" opacity="0.65"/>`;
+          }).join('')}
+        </g>`
+      : '';
 
-      const textTag = showSliceText && sliceLabelText
-        ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '4.8' : '6'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${sliceLabelText}</text>`
+    const paths = slices.map(s => {
+      // Only show percentage text when percentages are explicitly revealed (includePct)
+      const showPctText = includePct && (s.frac >= 0.085 || exploded);
+      const pctLabelText = includePct ? `${formatPct(s.pct)}` : '';
+
+      const pctTag = showPctText && pctLabelText
+        ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '4.1' : '5.8'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${pctLabelText}</text>`
         : '';
 
-      const titleAttr = `${s.shadeName} (${s.label}) · ${s.hex.toUpperCase()} · ${formatPct(s.pct)}`;
+      // In exploded mode, show a clean slice index (1..N) outside the wedge rim without revealing %
+      const indexBadgeTag = exploded
+        ? `<g pointer-events="none">
+            <circle cx="${s.badgeX.toFixed(1)}" cy="${s.badgeY.toFixed(1)}" r="3.6" fill="#070d19" stroke="${s.isMicro ? '#fbbf24' : '#f8fafc'}" stroke-width="0.9"/>
+            <text class="slice-id-badge" x="${s.badgeX.toFixed(1)}" y="${s.badgeY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="3.5" fill="${s.isMicro ? '#fbbf24' : '#f8fafc'}">${s.idx + 1}</text>
+          </g>`
+        : '';
+
+      const titleAttr = includePct
+        ? `${s.shadeName} (${s.label}) · ${s.hex.toUpperCase()} · ${formatPct(s.pct)}`
+        : `Slice #${s.idx + 1} · ${s.shadeName} (${s.label}) · ${s.hex.toUpperCase()}`;
+
       const hiClass = state.highlightedSliceIndex === s.idx
         ? 'highlighted'
         : (state.highlightedSliceIndex !== null ? 'dimmed' : '');
 
       return `<g>
         <title>${titleAttr}</title>
-        <path class="pie-slice-shape ${hiClass}" data-slice-idx="${s.idx}" d="${s.d}" fill="${s.hex}" stroke="#070d19" stroke-width="${exploded ? '1.3' : '0.8'}"/>
-        ${textTag}
+        <path class="pie-slice-shape ${hiClass}" data-slice-idx="${s.idx}" d="${s.d}" fill="${s.hex}" stroke="${s.isMicro && exploded ? '#fbbf24' : '#f8fafc'}" stroke-width="${exploded ? (s.isMicro ? '1.5' : '1.1') : '0.8'}"/>
+        ${pctTag}
+        ${indexBadgeTag}
       </g>`;
     }).join('');
 
     targetEl.classList.toggle('exploded', Boolean(exploded));
-    const viewBoxAttr = exploded ? '-24 -24 148 148' : '0 0 100 100';
-    targetEl.innerHTML = `<svg viewBox="${viewBoxAttr}" aria-label="Artwork colour pie">${paths}</svg>`;
+    const viewBoxAttr = exploded ? '-16 -16 132 132' : '0 0 100 100';
+    targetEl.innerHTML = `<svg viewBox="${viewBoxAttr}" aria-label="Artwork colour pie">${hubRing}${paths}</svg>`;
 
     targetEl.querySelectorAll('.pie-slice-shape').forEach(pathEl => {
       const sIdx = Number(pathEl.getAttribute('data-slice-idx'));
@@ -1837,6 +1987,7 @@
   function renderCompositeChartDataUrl(work, showPercentages = true, exploded = false) {
     const cols = work.colors;
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
+    const count = cols.length;
     const rowH = 38;
     const legendTop = 24;
     const legendHeight = cols.length * rowH + 16;
@@ -1857,95 +2008,108 @@
 
     const cx = 114;
     const cy = height / 2;
-    const r = exploded ? 46 : 78;
 
-    let weights;
     if (exploded) {
-      const minFrac = 0.085;
-      const boosted = cols.map(c => Math.max(minFrac, Number(c[1]) / total));
-      const bSum = boosted.reduce((a, b) => a + b, 0);
-      weights = boosted.map(b => b / bSum);
-    } else {
-      weights = cols.map(c => Math.max(0, Number(c[1]) / total));
-    }
+      const r = 34;
+      const pushDist = 44;
+      const slotSpan = (Math.PI * 2) / Math.max(1, count);
+      const gapRad = Math.min(0.24, slotSpan * 0.24);
 
-    const gapRad = exploded ? 0.14 : 0;
-    let angle = -Math.PI / 2;
+      cols.forEach(([shortLbl, pct, hex], idx) => {
+        const trueFrac = Math.max(0, Number(pct) / total);
+        const isMicro = Number(pct) > 0 && Number(pct) < 1;
+        const start = -Math.PI / 2 + idx * slotSpan + gapRad / 2;
+        const sweep = Math.max(0.22, slotSpan - gapRad);
+        const end = start + sweep;
+        const mid = start + sweep / 2;
+        const ox = cx + (pushDist + (isMicro ? 8 : 0)) * Math.cos(mid);
+        const oy = cy + (pushDist + (isMicro ? 8 : 0)) * Math.sin(mid);
 
-    cols.forEach(([shortLbl, pct, hex], idx) => {
-      const frac = weights[idx];
-      const rawSweep = frac * Math.PI * 2;
-      const sweep = Math.max(0.06, rawSweep - gapRad);
-      const start = angle + (exploded ? gapRad / 2 : 0);
-      const end = start + sweep;
-      const mid = start + sweep / 2;
-      const offset = exploded ? 20 : 0;
-      const ox = cx + offset * Math.cos(mid);
-      const oy = cy + offset * Math.sin(mid);
-
-      ctx.beginPath();
-      if (!exploded && frac >= 0.999) {
-        ctx.arc(ox, oy, r, 0, Math.PI * 2);
-      } else {
+        ctx.beginPath();
         ctx.moveTo(ox, oy);
         ctx.arc(ox, oy, r, start, end, false);
         ctx.closePath();
-      }
-      ctx.fillStyle = hex;
-      ctx.fill();
-      ctx.lineWidth = exploded ? 1.8 : 1.4;
-      ctx.strokeStyle = '#070d19';
-      ctx.stroke();
+        ctx.fillStyle = hex;
+        ctx.fill();
+        ctx.lineWidth = isMicro ? 2 : 1.5;
+        ctx.strokeStyle = isMicro ? '#fbbf24' : '#070d19';
+        ctx.stroke();
 
-      if (showPercentages && frac >= 0.085) {
-        const tx = ox + r * 0.6 * Math.cos(mid);
-        const ty = oy + r * 0.6 * Math.sin(mid);
-        ctx.font = 'bold 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.strokeText(formatPct(pct), tx, ty);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(formatPct(pct), tx, ty);
-      }
-      angle += rawSweep;
-    });
+        if (showPercentages) {
+          const tx = ox + r * 0.58 * Math.cos(mid);
+          const ty = oy + r * 0.58 * Math.sin(mid);
+          ctx.font = 'bold 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+          ctx.strokeText(formatPct(pct), tx, ty);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(formatPct(pct), tx, ty);
+        }
+      });
+    } else {
+      const r = 78;
+      let angle = -Math.PI / 2;
+      cols.forEach(([shortLbl, pct, hex]) => {
+        const frac = Math.max(0, Number(pct) / total);
+        const sweep = frac * Math.PI * 2;
+        const start = angle;
+        const end = start + sweep;
+        const mid = start + sweep / 2;
 
-    const listX = 228;
-    const listW = width - listX - 18;
-    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`${work.code} · ${work.name.toUpperCase()}`.slice(0, 56), listX, 14);
+        ctx.beginPath();
+        if (frac >= 0.999) {
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, end, false);
+          ctx.closePath();
+        }
+        ctx.fillStyle = hex;
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#070d19';
+        ctx.stroke();
 
+        if (showPercentages && frac >= 0.085) {
+          const tx = cx + r * 0.6 * Math.cos(mid);
+          const ty = cy + r * 0.6 * Math.sin(mid);
+          ctx.font = 'bold 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.strokeText(formatPct(pct), tx, ty);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(formatPct(pct), tx, ty);
+        }
+        angle += sweep;
+      });
+    }
+
+    const legendX = 224;
     cols.forEach(([shortLbl, pct, hex, shadeName], idx) => {
       const y = legendTop + idx * rowH;
-      ctx.fillStyle = '#15223b';
-      ctx.fillRect(listX, y, listW, rowH - 6);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(listX + 0.5, y + 0.5, listW - 1, rowH - 7);
-
-      const dotY = y + (rowH - 6) / 2;
-      ctx.beginPath();
-      ctx.arc(listX + 16, dotY, 7, 0, Math.PI * 2);
       ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.arc(legendX + 8, y + 12, 7, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 1.2;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`${shadeName} (${hex.toUpperCase()})`, listX + 31, dotY);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shadeName || shortLbl, legendX + 22, y + 12);
 
-      ctx.fillStyle = '#86efac';
-      ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(formatPct(pct), listX + listW - 10, dotY);
+      const rightTxt = showPercentages ? `${String(hex).toUpperCase()} · ${formatPct(pct)}` : String(hex).toUpperCase();
+      ctx.fillText(rightTxt, width - 16, y + 12);
     });
 
     return canvas.toDataURL('image/png');
@@ -1953,14 +2117,18 @@
 
   function resetScorecardTransform() {
     const sc = document.getElementById('scorecard');
-    sc.style.transform = '';
-    sc.style.opacity = '';
+    if (sc) {
+      sc.style.transform = '';
+      sc.style.opacity = '';
+    }
   }
 
   function resetAtlasPreviewTransform() {
     const ap = document.getElementById('atlasPreview');
-    ap.style.transform = '';
-    ap.style.opacity = '';
+    if (ap) {
+      ap.style.transform = '';
+      ap.style.opacity = '';
+    }
   }
 
   function stopBlitzTimer() {
@@ -1974,53 +2142,78 @@
     stopBlitzTimer();
     state.blitzRemaining = 60;
     state.blitzWarned5 = false;
-    updateBlitzHud();
     state.blitzTimerId = setInterval(() => {
-      if (state.gameMode !== 'blitz' || state.runEnded) {
+      if (state.runEnded) {
         stopBlitzTimer();
         return;
       }
-      state.blitzRemaining = Math.max(0, Number((state.blitzRemaining - 0.2).toFixed(1)));
-      if (!state.blitzWarned5 && state.blitzRemaining > 0 && state.blitzRemaining <= 5) {
+      state.blitzRemaining = Math.max(0, Number((state.blitzRemaining - 0.1).toFixed(1)));
+      if (state.blitzRemaining <= 5 && state.blitzRemaining > 0 && !state.blitzWarned5) {
         state.blitzWarned5 = true;
-        playTone(620, 65, 'triangle', 0.05);
-        vibrate(25);
+        playTone(680, 90, 'triangle', 0.05);
       }
-      updateBlitzHud();
       if (state.blitzRemaining <= 0) {
         stopBlitzTimer();
         state.runEnded = true;
         state.answered = true;
         state.lastWasRight = false;
-        state.lastGuessLabel = 'Time expired';
         state.lastRoundPoints = 0;
-        playTone(190, 220, 'sawtooth', 0.06);
-        vibrate([45, 35, 65]);
-        if (state.points > profile.bestBlitz) profile.bestBlitz = state.points;
+        profile.bestBlitz = Math.max(profile.bestBlitz, state.points);
         evaluateBadges();
         saveProfile(profile);
-        render();
       }
-    }, 200);
+      render();
+    }, 100);
   }
 
-  function updateBlitzHud() {
-    const badge = document.getElementById('timerBadge');
-    const track = document.getElementById('blitzTrack');
-    const fill = document.getElementById('blitzFill');
-    if (state.gameMode === 'blitz') {
-      badge.classList.remove('hidden');
-      track.classList.remove('hidden');
-      badge.textContent = `${state.blitzRemaining.toFixed(1)}s`;
-      fill.style.width = `${Math.max(0, Math.min(100, (state.blitzRemaining / 60) * 100))}%`;
-    } else {
-      badge.classList.add('hidden');
-      track.classList.add('hidden');
+  function buildOptionsFor(target) {
+    const pool = poolForFilters().filter(w => w.code !== target.code);
+    const distractors = [];
+    const copy = [...pool];
+    while (distractors.length < 3 && copy.length > 0) {
+      const idx = Math.floor(Math.random() * copy.length);
+      distractors.push(copy.splice(idx, 1)[0]);
     }
+    const combined = [target, ...distractors];
+    for (let i = combined.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+    return combined;
   }
 
-  function resetRun(newGameMode = state.gameMode) {
-    state.gameMode = newGameMode;
+  function startRound(forcedWork = null, advanceCounter = false) {
+    if (advanceCounter && state.answered) {
+      if (state.current) state.history.push(state.current);
+      state.roundNum += 1;
+      if (state.gameMode === 'daily') state.dailyIndex += 1;
+    }
+    resetScorecardTransform();
+    const work = forcedWork || pickWork();
+    state.current = work;
+    state.options = buildOptionsFor(work);
+    state.hiddenIds = new Set();
+    state.usedHints = new Set();
+    state.showPct = false;
+    state.answered = false;
+    state.lastWasRight = null;
+    state.lastGuessLabel = '';
+    state.lastRoundPoints = 0;
+    state.lastRoundPenalty = 0;
+    state.lastSolveMs = 0;
+    state.highlightedSliceIndex = null;
+    state.reviewCursor = -1;
+    state.roundStartMs = performance.now();
+
+    if (!state.seenOrder.length || state.seenOrder[state.seenOrder.length - 1].code !== work.code) {
+      state.seenOrder.push(work);
+    }
+    render();
+  }
+
+  function resetRun(mode = state.gameMode) {
+    stopBlitzTimer();
+    state.gameMode = mode;
     state.roundNum = 1;
     state.points = 0;
     state.correctCount = 0;
@@ -2029,373 +2222,331 @@
     state.streak = 0;
     state.bestRunStreak = 0;
     state.roundLog = [];
-    state.runEnded = false;
     state.history = [];
     state.seenOrder = [];
     state.reviewCursor = -1;
-    state.recent = [];
-    state.highlightedSliceIndex = null;
-    state.dailyIndex = 0;
-    state.dailyQueue = newGameMode === 'daily' ? buildDailyQueue() : [];
-    if (newGameMode === 'blitz') {
+    state.runEnded = false;
+    if (mode === 'daily') {
+      state.dailyQueue = buildDailyQueue();
+      state.dailyIndex = 0;
+    }
+    if (mode === 'blitz') {
       startBlitzTimer();
-    } else {
-      stopBlitzTimer();
-      updateBlitzHud();
     }
     startRound(null, false);
   }
 
-  function startRound(forcedWork = null, recordPrev = true) {
-    if (state.runEnded) {
-      resetRun(state.gameMode);
-      return;
-    }
-    if (recordPrev && state.current) {
-      state.history.push(state.current);
-      state.roundNum += 1;
-      if (state.gameMode === 'daily') state.dailyIndex += 1;
-    }
-    const pool = poolForFilters();
-    const target = forcedWork || pickWork();
-    const distractors = pool.filter(f => f.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
-    state.current = target;
-    if (!state.seenOrder.length || state.seenOrder[state.seenOrder.length - 1].code !== target.code) {
-      state.seenOrder.push(target);
-    }
-    state.reviewCursor = state.seenOrder.length - 1;
-    state.options = [target, ...distractors].sort(() => Math.random() - 0.5);
-    state.hiddenIds = new Set();
-    state.usedHints = new Set();
-    state.showPct = false;
-    state.pieExploded = false;
-    state.answered = false;
-    state.lastWasRight = null;
-    state.lastGuessLabel = '';
-    state.lastRoundPoints = 0;
-    state.lastRoundPenalty = 0;
-    state.highlightedSliceIndex = null;
-    state.roundStartMs = performance.now();
-    resetScorecardTransform();
-    document.getElementById('revealBox').classList.add('hidden');
-    document.getElementById('scorecard').classList.add('hidden');
-    render();
-  }
+  function handleGuess(chosenWork) {
+    if (state.answered || state.runEnded || !state.current) return;
+    const isInspectingPast = state.reviewCursor >= 0 && state.reviewCursor < state.seenOrder.length - 1;
+    if (isInspectingPast) return;
 
-  function handleBottomBack() {
-    if (state.reviewCursor > 0) {
-      state.reviewCursor -= 1;
-      state.pieExploded = false;
-      state.highlightedSliceIndex = null;
-      playTone(440, 40, 'sine', 0.035);
-      vibrate(10);
-      render();
-    }
-  }
+    const elapsedMs = Math.max(50, Math.round(performance.now() - state.roundStartMs));
+    const sec = elapsedMs / 1000;
+    const isRight = chosenWork.code === state.current.code;
 
-  function handleBottomNext() {
-    if (state.reviewCursor < state.seenOrder.length - 1) {
-      state.reviewCursor += 1;
-      state.pieExploded = false;
-      state.highlightedSliceIndex = null;
-      playTone(520, 40, 'sine', 0.035);
-      vibrate(10);
-      render();
-      return;
-    }
-    if (state.runEnded) {
-      resetRun(state.gameMode);
-      return;
-    }
-    playTone(540, 40, 'sine', 0.035);
-    vibrate(10);
-    startRound(null, true);
-  }
-
-  function useHint(hintKey) {
-    if (state.answered || state.runEnded || state.reviewCursor < state.seenOrder.length - 1) return;
-    state.usedHints.add(hintKey);
-    playTone(420, 50, 'sine', 0.04);
-    vibrate(12);
-    if (hintKey === '5050') {
-      const wrong = state.options.filter(o => o.code !== state.current.code).slice(0, 2);
-      wrong.forEach(w => state.hiddenIds.add(w.code));
-    } else if (hintKey === 'pct') {
-      state.showPct = true;
-    }
-    render();
-  }
-
-  function answerRound(isRight, guessLabel = '') {
-    if (state.answered || state.runEnded || state.reviewCursor < state.seenOrder.length - 1) return;
     state.answered = true;
-    state.lastWasRight = isRight;
-    state.lastGuessLabel = guessLabel;
     state.attempts += 1;
-    const elapsedMs = Math.max(200, Math.round(performance.now() - state.roundStartMs));
+    state.lastWasRight = isRight;
+    state.lastGuessLabel = chosenWork.name;
     state.lastSolveMs = elapsedMs;
 
     const penalty = currentHintPenalty();
-    state.lastRoundPenalty = isRight ? penalty : 0;
+    state.lastRoundPenalty = penalty;
 
     if (isRight) {
-      const hadHints = state.usedHints.size > 0;
-      state.roundLog.push(hadHints ? 'H' : 'C');
-      state.correctCount += 1;
-      state.weightedCorrect += Math.max(0, 1 - penalty);
-      state.streak += 1;
-      if (state.streak > state.bestRunStreak) state.bestRunStreak = state.streak;
-      if (state.streak > profile.bestStreak) profile.bestStreak = state.streak;
-
       const mult = comboMultiplier();
-      const basePts = 100;
-      const speedBonus = elapsedMs <= 2500 ? 60 : elapsedMs <= 5000 ? 30 : elapsedMs <= 8000 ? 10 : 0;
-      const creditFactor = Math.max(0.15, 1 - penalty);
-      const earned = Math.round((basePts + speedBonus) * mult * creditFactor);
-      state.lastRoundPoints = earned;
+      const speedBonus = sec <= 2.5 ? 60 : sec <= 5 ? 30 : sec <= 8 ? 10 : 0;
+      const rawScore = (100 + speedBonus) * mult;
+      const earned = Math.max(10, Math.round(rawScore * (1 - penalty)));
+
       state.points += earned;
-      profile.xp += Math.round(earned * 0.6);
-
-      if (elapsedMs <= 2000) profile.fastSolves += 1;
-      if (!hadHints) profile.cleanSolves += 1;
-
-      if (state.streak > 0 && state.streak % 5 === 0) {
-        playTone(880, 120, 'triangle', 0.06);
-        vibrate([25, 25, 45]);
-      } else {
-        playTone(660, 75, 'sine', 0.05);
-        vibrate(15);
-      }
+      state.lastRoundPoints = earned;
+      state.correctCount += 1;
+      state.weightedCorrect += Math.max(0.15, 1 - penalty);
+      state.streak += 1;
+      state.bestRunStreak = Math.max(state.bestRunStreak, state.streak);
 
       if (state.gameMode === 'blitz' && state.streak >= 2) {
-        state.blitzRemaining = Math.min(60, Number((state.blitzRemaining + 2).toFixed(1)));
-        updateBlitzHud();
+        state.blitzRemaining = Math.min(60, Number((state.blitzRemaining + 2.0).toFixed(1)));
       }
+
+      profile.xp += Math.round(earned * 0.6);
+      profile.bestStreak = Math.max(profile.bestStreak, state.streak);
+      if (sec < 2.0) profile.fastSolves += 1;
+      if (state.usedHints.size === 0) profile.cleanSolves += 1;
+      state.roundLog.push('🟩');
+      playTone(660, 110, 'triangle', 0.06);
+      vibrate(18);
     } else {
-      state.roundLog.push('M');
       state.streak = 0;
       state.lastRoundPoints = 0;
-      playTone(220, 140, 'sawtooth', 0.05);
-      vibrate(45);
+      state.roundLog.push('🟥');
+      playTone(210, 150, 'sawtooth', 0.05);
+      vibrate([25, 30, 25]);
+
       if (state.gameMode === 'sudden') {
         state.runEnded = true;
+        profile.bestSudden = Math.max(profile.bestSudden, state.correctCount);
       }
+    }
+
+    if (state.gameMode === 'blitz') {
+      profile.bestBlitz = Math.max(profile.bestBlitz, state.points);
     }
 
     if (state.gameMode === 'daily' && state.roundNum >= 10) {
       state.runEnded = true;
-      const tk = todayKey();
-      if (profile.dailyDate !== tk || state.points > profile.dailyBest) {
-        profile.dailyDate = tk;
-        profile.dailyBest = state.points;
-      }
+      profile.dailyDate = todayKey();
+      profile.dailyBest = Math.max(profile.dailyBest, state.points);
       profile.dailyCompleted += 1;
     }
 
-    if (state.gameMode === 'blitz' && state.points > profile.bestBlitz) profile.bestBlitz = state.points;
-    if (state.gameMode === 'sudden' && state.correctCount > profile.bestSudden) profile.bestSudden = state.correctCount;
-
     evaluateBadges();
     saveProfile(profile);
-    state.showPct = true;
     render();
   }
 
-  function buildShareRecap() {
-    const atlasVisible = !document.getElementById('atlasView').classList.contains('hidden');
-    if (atlasVisible) {
-      const selCode = document.getElementById('atlasSelect').value;
-      const chosen = WORKS.find(f => f.code === selCode) || state.current || WORKS[0];
-      const hexList = chosen.colors.map(([lbl, pct, hex, shadeName]) => `${shadeName} (${hex.toUpperCase()}) ${formatPct(pct)}`).join(' · ');
-      return `CulturePie Atlas (600) — ${chosen.name}\n${chosen.region} · ${chosen.capital}\n${hexList}\n${window.location.href}`;
+  function useHint(kind) {
+    if (state.answered || state.runEnded) return;
+    if (kind === '5050') {
+      if (state.usedHints.has('5050')) return;
+      state.usedHints.add('5050');
+      const wrongOpts = state.options.filter(o => o.code !== state.current.code);
+      while (state.hiddenIds.size < 2 && wrongOpts.length > 0) {
+        const idx = Math.floor(Math.random() * wrongOpts.length);
+        state.hiddenIds.add(wrongOpts.splice(idx, 1)[0].code);
+      }
+    } else if (kind === 'pct') {
+      state.usedHints.add('pct');
+      state.showPct = true;
     }
+    playTone(500, 50, 'sine', 0.04);
+    render();
+  }
 
-    const acc = computeAccuracyPct();
-    const rk = currentRankInfo();
-    const modeNames = { classic: 'Classic', blitz: 'Blitz 60s', sudden: 'Sudden Death', daily: 'Daily 10' };
-    const blocks = state.roundLog.slice(-12).map(code => code === 'C' ? '🟩' : (code === 'H' ? '🟨' : '🟥')).join('');
-    const header = state.gameMode === 'daily'
-      ? `CulturePie Daily (${todayKey()})`
-      : `CulturePie · ${modeNames[state.gameMode]}`;
-    const statsLine = `${state.points} pts · Streak ${state.bestRunStreak} · ${state.correctCount}/${state.attempts} (${acc}%) · Lv.${rk.level}`;
-    return blocks ? `${header}\n${blocks}\n${statsLine}\n${window.location.href}` : `${header}\n${statsLine}\n${window.location.href}`;
+  function handleBottomBack() {
+    if (!state.seenOrder.length) return;
+    if (state.reviewCursor === -1) {
+      state.reviewCursor = Math.max(0, state.seenOrder.length - 2);
+    } else if (state.reviewCursor > 0) {
+      state.reviewCursor -= 1;
+    }
+    state.highlightedSliceIndex = null;
+    render();
+  }
+
+  function handleBottomNext() {
+    if (state.reviewCursor >= 0 && state.reviewCursor < state.seenOrder.length - 1) {
+      state.reviewCursor += 1;
+      state.highlightedSliceIndex = null;
+      render();
+      return;
+    }
+    if (state.reviewCursor === state.seenOrder.length - 1) {
+      state.reviewCursor = -1;
+      state.highlightedSliceIndex = null;
+      render();
+      return;
+    }
+    if (state.answered) {
+      advanceNextRound();
+    }
+  }
+
+  function showPlayView() {
+    document.getElementById('tabPlay').classList.add('active');
+    document.getElementById('tabAtlas').classList.remove('active');
+    document.getElementById('playView').classList.remove('hidden');
+    document.getElementById('atlasView').classList.add('hidden');
+    render();
+  }
+
+  function showAtlasView(forcedCode = null, fromRound = false) {
+    document.getElementById('tabAtlas').classList.add('active');
+    document.getElementById('tabPlay').classList.remove('active');
+    document.getElementById('atlasView').classList.remove('hidden');
+    document.getElementById('playView').classList.add('hidden');
+    state.atlasFromRound = Boolean(fromRound);
+    document.getElementById('btnBackToRound').classList.toggle('hidden', !state.atlasFromRound);
+    renderAtlas(forcedCode);
   }
 
   async function copyToClipboard(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      try { await navigator.clipboard.writeText(text); return true; } catch {}
-    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
-      ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
       const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return Boolean(ok);
-    } catch { return false; }
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   async function handleShareClick() {
-    const recap = buildShareRecap();
-    const sheet = document.getElementById('shareSheet');
-    const textarea = document.getElementById('shareTextarea');
-    textarea.value = recap;
+    const rank = currentRankInfo();
+    const acc = computeAccuracyPct();
+    const blocks = state.roundLog.slice(-12).join('') || '⬜';
+    const summary = `CulturePie (${state.gameMode.toUpperCase()}) · Lv.${rank.level} ${rank.title}\nScore: ${state.points} pts · Streak: ${state.streak} · Acc: ${acc}%\n${blocks}`;
 
-    if (typeof navigator.share === 'function') {
+    if (navigator.share) {
       try {
-        await navigator.share({ title: 'CulturePie', text: recap });
-        sheet.classList.add('hidden');
-        const pill = document.getElementById('rankPill');
-        pill.textContent = 'Shared!';
-        setTimeout(() => render(), 1500);
+        await navigator.share({ title: 'CulturePie', text: summary });
         return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
+      } catch {}
     }
 
-    const copied = await copyToClipboard(recap);
+    const sheet = document.getElementById('shareSheet');
+    const textarea = document.getElementById('shareTextarea');
+    textarea.value = summary;
     sheet.classList.remove('hidden');
-    textarea.focus();
-    textarea.select();
-    const pill = document.getElementById('rankPill');
-    pill.textContent = copied ? 'Copied to clipboard!' : 'Ready to copy';
-    setTimeout(() => render(), 1500);
-  }
-
-  function showPlayView() {
-    document.getElementById('playView').classList.remove('hidden');
-    document.getElementById('atlasView').classList.add('hidden');
-    document.getElementById('tabPlay').classList.add('active');
-    document.getElementById('tabAtlas').classList.remove('active');
-  }
-
-  function showAtlasView(forcedCode = null, fromRound = false) {
-    state.atlasFromRound = fromRound;
-    resetAtlasPreviewTransform();
-    document.getElementById('playView').classList.add('hidden');
-    document.getElementById('atlasView').classList.remove('hidden');
-    document.getElementById('tabPlay').classList.remove('active');
-    document.getElementById('tabAtlas').classList.add('active');
-    document.getElementById('btnBackToRound').classList.toggle('hidden', !fromRound);
-    if (forcedCode) document.getElementById('atlasSearch').value = '';
-    renderAtlas(forcedCode);
+    await copyToClipboard(summary);
   }
 
   function render() {
-    document.body.dataset.theme = state.theme;
-    document.getElementById('chkHintPenalty').checked = state.hintPenaltyEnabled;
-    document.getElementById('chkSoundHaptics').checked = state.soundHapticsEnabled;
-    document.getElementById('packSelect').value = state.pack;
+    document.body.setAttribute('data-theme', state.theme || 'midnight');
 
+    const rank = currentRankInfo();
     const acc = computeAccuracyPct();
-    const rk = currentRankInfo();
-
-    document.getElementById('rankPill').textContent = `Lv.${rk.level} ${rk.title}`;
-    document.getElementById('drawerRankTitle').textContent = `Lv.${rk.level} ${rk.title}`;
-    document.getElementById('drawerXpLabel').textContent = rk.nextMin ? `${profile.xp} / ${rk.nextMin} XP` : `${profile.xp} XP (MAX)`;
-    document.getElementById('drawerXpFill').style.width = `${rk.progress}%`;
+    document.getElementById('rankPill').textContent = `Lv.${rank.level} ${rank.title}`;
+    document.getElementById('drawerRankTitle').textContent = `Lv.${rank.level} ${rank.title}`;
+    document.getElementById('drawerXpLabel').textContent = rank.nextMin
+      ? `${profile.xp} / ${rank.nextMin} XP`
+      : `${profile.xp} XP (MAX)`;
+    document.getElementById('drawerXpFill').style.width = `${rank.progress}%`;
 
     document.getElementById('statBestStreak').textContent = String(profile.bestStreak);
     document.getElementById('statBestBlitz').textContent = String(profile.bestBlitz);
     document.getElementById('statBestSudden').textContent = String(profile.bestSudden);
     document.getElementById('statAccuracy').textContent = `${acc}%`;
 
-    const owned = new Set(profile.badges);
+    const ownedSet = new Set(profile.badges);
     document.getElementById('badgeStrip').innerHTML = BADGES.map(b =>
-      `<span class="badge-chip ${owned.has(b.id) ? 'unlocked' : ''}">${owned.has(b.id) ? '★ ' : ''}${b.label}</span>`
+      `<span class="badge-chip ${ownedSet.has(b.id) ? 'unlocked' : ''}">${b.label}</span>`
     ).join('');
 
     const isInspectingPast = state.reviewCursor >= 0 && state.reviewCursor < state.seenOrder.length - 1;
     const displayedWork = isInspectingPast ? state.seenOrder[state.reviewCursor] : state.current;
-    const pctRevealed = state.showPct || state.answered || isInspectingPast;
+    if (!displayedWork) return;
 
-    const modeNames = { classic: 'Classic', blitz: 'Blitz 60s', sudden: 'Sudden Death', daily: 'Daily 10' };
-    const packNames = { all: 'Standard', nocturne: 'Nocturne/Patina', primary: 'Primaries/Gold', micro: 'Micro ≤1%' };
-    document.getElementById('roundLabel').textContent = isInspectingPast
-      ? `WORK ${String(state.reviewCursor + 1).padStart(2, '0')} / ${String(state.seenOrder.length).padStart(2, '0')}`
-      : state.gameMode === 'daily'
-        ? `DAILY ${String(state.roundNum).padStart(2, '0')} / 10`
-        : `ROUND ${String(state.roundNum).padStart(2, '0')}`;
+    const roundLabelEl = document.getElementById('roundLabel');
+    if (isInspectingPast) {
+      roundLabelEl.textContent = `WORK ${String(state.reviewCursor + 1).padStart(2, '0')} / ${String(state.seenOrder.length).padStart(2, '0')}`;
+    } else if (state.gameMode === 'daily') {
+      roundLabelEl.textContent = `DAILY ${String(Math.min(state.roundNum, 10)).padStart(2, '0')} / 10`;
+    } else {
+      roundLabelEl.textContent = `ROUND ${String(state.roundNum).padStart(2, '0')}`;
+    }
+
+    const packLabels = {
+      all: 'Standard',
+      nocturne: 'Nocturne & Dark Patina',
+      primary: 'Bold Primaries & Gold',
+      micro: 'Micro HEX (≤1%)'
+    };
     document.getElementById('roundMeta').textContent =
-      `${modeNames[state.gameMode]} · ${state.region} · ${packNames[state.pack]}`;
+      `${state.gameMode.charAt(0).toUpperCase() + state.gameMode.slice(1)} · ${state.region} · ${packLabels[state.pack] || 'Standard'}`;
+
+    const timerBadge = document.getElementById('timerBadge');
+    const blitzTrack = document.getElementById('blitzTrack');
+    if (state.gameMode === 'blitz') {
+      timerBadge.classList.remove('hidden');
+      blitzTrack.classList.remove('hidden');
+      timerBadge.textContent = `${state.blitzRemaining.toFixed(1)}s`;
+      document.getElementById('blitzFill').style.width = `${Math.max(0, Math.min(100, (state.blitzRemaining / 60) * 100))}%`;
+    } else {
+      timerBadge.classList.add('hidden');
+      blitzTrack.classList.add('hidden');
+    }
 
     document.getElementById('comboBadge').textContent = `${comboMultiplier().toFixed(2).replace(/\.00$/, '.0')}x`;
     document.getElementById('pointsBadge').textContent = `${state.points} pts`;
 
-    document.getElementById('gameClassic').classList.toggle('active', state.gameMode === 'classic');
-    document.getElementById('gameBlitz').classList.toggle('active', state.gameMode === 'blitz');
-    document.getElementById('gameSudden').classList.toggle('active', state.gameMode === 'sudden');
-    document.getElementById('gameDaily').classList.toggle('active', state.gameMode === 'daily');
+    ['classic', 'blitz', 'sudden', 'daily'].forEach(m => {
+      const idMap = { classic: 'gameClassic', blitz: 'gameBlitz', sudden: 'gameSudden', daily: 'gameDaily' };
+      document.getElementById(idMap[m]).classList.toggle('active', state.gameMode === m);
+    });
 
-    document.getElementById('btnBottomBack').disabled = state.reviewCursor <= 0;
-    document.getElementById('btnBottomNext').disabled = false;
-    document.getElementById('bottomStepStatus').textContent = isInspectingPast
-      ? `History ${state.reviewCursor + 1}/${state.seenOrder.length}`
-      : `Seen ${state.seenOrder.length} work${state.seenOrder.length === 1 ? '' : 's'}`;
-
-    drawPie(document.getElementById('pieContainer'), displayedWork, pctRevealed, state.pieExploded);
+    const pctRevealed = state.showPct || state.answered || isInspectingPast;
+    drawPie(pieContainerEl, displayedWork, pctRevealed, state.pieExploded);
     renderRadialCallouts(displayedWork, pctRevealed, state.pieExploded);
 
     document.getElementById('pieInspectHint').textContent = state.pieExploded
-      ? (pctRevealed ? 'Exploded slices + radial callout lines · Click pie to collapse' : 'Exploded slices (all HEX slices separated, % hidden) · Click pie to collapse')
-      : (pctRevealed ? 'Radial callout lines around chart · Click pie to explode slices' : 'Click pie to explode slices outward');
+      ? 'Exploded view: every slice & micro-slice separated · Click pie to collapse'
+      : 'Click pie to explode slices outward';
+
+    const mcGrid = document.getElementById('mcGrid');
+    mcGrid.innerHTML = state.options.map(opt => {
+      const isHidden = state.hiddenIds.has(opt.code);
+      const isTarget = state.current && opt.code === state.current.code;
+      let styleAttr = '';
+      if (state.answered) {
+        if (isTarget) {
+          styleAttr = 'border-color: var(--ok); background: rgba(52, 211, 153, 0.16);';
+        } else if (opt.name === state.lastGuessLabel && !state.lastWasRight) {
+          styleAttr = 'border-color: var(--bad); background: rgba(251, 113, 133, 0.16);';
+        }
+      }
+      const hexTag = state.colorblind
+        ? ` · ${opt.colors.map(c => c[2]).join(' ')}`
+        : '';
+      return `<button type="button" class="opt-btn" data-code="${opt.code}" style="${styleAttr}" ${isHidden || state.answered || isInspectingPast ? 'disabled' : ''}>
+        <span class="opt-name">${opt.name}</span>
+        <span class="opt-region">${opt.region}${hexTag}</span>
+      </button>`;
+    }).join('');
+
+    mcGrid.querySelectorAll('.opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = state.options.find(o => o.code === btn.getAttribute('data-code'));
+        if (found) handleGuess(found);
+      });
+    });
 
     document.getElementById('hint5050').classList.toggle('used', state.usedHints.has('5050'));
     document.getElementById('hintPct').classList.toggle('used', state.usedHints.has('pct'));
 
-    const mcGrid = document.getElementById('mcGrid');
-    const hintRow = document.querySelector('.hint-row');
+    const backBtn = document.getElementById('btnBottomBack');
+    const nextBtn = document.getElementById('btnBottomNext');
+    const stepStatus = document.getElementById('bottomStepStatus');
+
+    const effectiveIdx = isInspectingPast ? state.reviewCursor : Math.max(0, state.seenOrder.length - 1);
+    backBtn.disabled = state.seenOrder.length <= 1 || effectiveIdx <= 0;
+    nextBtn.disabled = !isInspectingPast && !state.answered;
+    stepStatus.textContent = isInspectingPast
+      ? `Viewing ${effectiveIdx + 1} / ${state.seenOrder.length} (Past)`
+      : `Seen ${state.seenOrder.length} work${state.seenOrder.length === 1 ? '' : 's'}`;
+
     const rev = document.getElementById('revealBox');
     const sc = document.getElementById('scorecard');
 
-    if (isInspectingPast) {
-      mcGrid.classList.add('hidden');
-      hintRow.classList.add('hidden');
-      sc.classList.add('hidden');
-      const swatches = activeColors(displayedWork).map(([n, p, h, shadeName]) =>
-        `<span class="swatch"><span class="dot" style="background:${h}"></span>${shadeName} (${h.toUpperCase()}) · ${formatPct(p)}</span>`
-      ).join('');
-      rev.innerHTML = `<div><strong>${displayedWork.name}</strong> · ${displayedWork.capital} · <em>${displayedWork.region}</em></div><div class="swatch-row">${swatches}</div>`;
-      rev.classList.remove('hidden');
-      return;
-    }
-
-    if (state.answered) {
-      mcGrid.classList.add('hidden');
-      hintRow.classList.add('hidden');
-    } else {
-      hintRow.classList.remove('hidden');
-      mcGrid.classList.remove('hidden');
-      mcGrid.innerHTML = '';
-      state.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'opt-btn';
-        if (state.hiddenIds.has(opt.code)) btn.style.opacity = '0.25';
-        btn.innerHTML = `<span class="opt-name">${opt.name}</span><span class="opt-region">${opt.region}</span>`;
-        btn.addEventListener('click', () => answerRound(opt.code === state.current.code, opt.name));
-        mcGrid.appendChild(btn);
-      });
-    }
-
     const lines = [];
-    if (state.hintPenaltyEnabled && state.usedHints.size > 0 && !state.answered) {
+    if (isInspectingPast) {
+      lines.push(`<strong>${displayedWork.name}</strong> · ${displayedWork.capital}`);
+      lines.push(displayedWork.colors.map(([n, p, h, shadeName]) => `${shadeName} (${h.toUpperCase()}) · ${formatPct(p)}`).join(' · '));
+    } else if (state.hintPenaltyEnabled && state.usedHints.size > 0 && !state.answered) {
       const penPct = Math.round(currentHintPenalty() * 100);
       lines.push(`Hint penalty active: -${penPct}% round credit`);
     }
     if (lines.length) {
-      rev.innerHTML = lines.join('');
+      rev.innerHTML = lines.join('<br>');
       rev.classList.remove('hidden');
     } else {
       rev.classList.add('hidden');
     }
 
-    if (state.answered) {
+    if (state.answered && !isInspectingPast) {
       sc.classList.remove('hidden');
       sc.classList.toggle('is-ok', Boolean(state.lastWasRight));
       sc.classList.toggle('is-bad', !state.lastWasRight);
