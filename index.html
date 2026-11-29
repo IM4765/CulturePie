@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>VexilloPie — Public Domain Art &amp; Sculpture (600)</title>
+<style>
+  :root {
+    --bg: #070d19;
+    --surface: #0e1729;
+    --surface-2: #15223b;
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --mint: #86efac;
+    --mint-text: #052e16;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --ok: #34d399;
+    --bad: #fb7185;
+    --pie-ring: #0b1324;
+  }
+
+  body[data-theme="slate"] {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --pie-ring: #162033;
+  }
+
+  body[data-theme="abyss"] {
+    --bg: #04070f;
+    --surface: #09101f;
+    --surface-2: #111b33;
+    --pie-ring: #060b16;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: max(6px, env(safe-area-inset-top)) clamp(8px, 2.2vw, 18px) max(8px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+  }
+
+  @media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
+    .wrap {
+      max-width: 1020px;
+    }
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: conic-gradient(#fb7185 0 110deg, #38bdf8 110deg 230deg, #86efac 230deg 310deg, #fbbf24 310deg 360deg);
+    color: #06101d;
+    font-weight: 900;
+    font-size: 0.78rem;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    text-shadow: 0 0 6px rgba(255,255,255,0.65);
+  }
+
+  .brand-kicker {
+    font-size: 0.56rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .brand-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+    line-height: 1.08;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 8px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+
+  .btn-mint {
+    background: var(--mint);
+    color: var(--mint-text);
+    border-color: transparent;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .tab-group {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .pill-tab {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .pill-tab.active {
+    background: var(--mint);
+    color: var(--mint-text);
+    border-color: transparent;
+  }
+
+  .rank-pill {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: var(--gold);
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 999px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 225px;
+  }
+
+  .settings-drawer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .rank-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rank-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .xp-bar {
+    height: 5px;
+    background: var(--surface);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--mint));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .stat-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+
+  .stat-val { font-size: 0.82rem; font-weight: 800; }
+  .stat-lbl { font-size: 0.6rem; color: var(--muted); }
+
+  .badge-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .badge-chip {
+    font-size: 0.63rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .badge-chip.unlocked {
+    color: var(--mint);
+    border-color: rgba(134, 239, 172, 0.45);
+    background: rgba(134, 239, 172, 0.1);
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (max-width: 480px) {
+    .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .field label { font-size: 0.64rem; color: var(--muted); font-weight: 700; }
+
+  .select, .input {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+
+  .toggles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 5px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .toggle-row input {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--mint);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: clamp(7px, 1.4vw, 14px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+  }
+
+  .round-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .round-kicker { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .round-sub { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-pills { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .score-badge { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 3px 7px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+  .score-badge.combo { color: var(--gold); border-color: rgba(251, 191, 36, 0.35); }
+
+  .blitz-track { height: 4px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .blitz-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--ok), var(--gold), var(--bad)); transition: width 0.2s linear; }
+
+  .mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .mode-switch { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  .bottom-step-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+  .step-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 9px;
+    padding: 5px 11px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .step-btn:hover:not(:disabled) { border-color: var(--accent); }
+  .step-btn:active:not(:disabled) { transform: scale(0.97); }
+  .step-btn:disabled { opacity: 0.28; cursor: default; }
+  .step-pos { font-size: 0.66rem; color: var(--muted); font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .stage-body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; justify-content: space-between; }
+  .stage-controls { display: flex; flex-direction: column; gap: 5px; }
+  .pie-stage { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 2px 0; }
+
+  .pie-box {
+    width: clamp(210px, min(46dvh, 72vw), 340px);
+    height: clamp(210px, min(46dvh, 72vw), 340px);
+    border-radius: 999px;
+    padding: 6px;
+    background: var(--pie-ring);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.15s ease, height 0.15s ease;
+  }
+
+  @media (min-width: 720px), (orientation: landscape) and (max-height: 540px) {
+    .stage-body {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.12fr) minmax(0, 1.25fr);
+      align-items: center;
+      gap: 20px;
+    }
+    .pie-box {
+      width: clamp(220px, min(68dvh, 42vw), 380px);
+      height: clamp(220px, min(68dvh, 42vw), 380px);
+    }
+  }
+
+  .pie-box svg { width: 100%; height: 100%; display: block; }
+
+  .prompt-block { display: flex; flex-direction: column; gap: 1px; }
+  .prompt-kicker { font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .prompt-title { font-size: 0.9rem; font-weight: 800; line-height: 1.15; }
+  .prompt-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.2; }
+
+  .grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+
+  .opt-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 9px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .opt-name { font-size: 0.78rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-region { font-size: 0.61rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .type-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .hint-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .hint-chip {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .hint-chip.used { border-color: rgba(251, 113, 133, 0.5); opacity: 0.75; }
+
+  .reveal-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .scorecard {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: pan-y;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .scorecard.is-ok { border-color: rgba(52, 211, 153, 0.55); }
+  .scorecard.is-bad { border-color: rgba(251, 113, 133, 0.55); }
+  .scorecard-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .scorecard-actions { display: flex; align-items: center; gap: 5px; }
+  .scorecard-verdict { font-size: 0.82rem; font-weight: 800; }
+  .scorecard-verdict.ok { color: var(--ok); }
+  .scorecard-verdict.bad { color: var(--bad); }
+  .scorecard-meta { font-size: 0.72rem; color: var(--muted); }
+  .scorecard-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .sc-cell { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 5px; text-align: center; }
+  .sc-num { font-size: 0.8rem; font-weight: 800; }
+  .sc-lbl { font-size: 0.6rem; color: var(--muted); }
+  .scorecard-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.67rem; color: var(--muted); }
+
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .swatch { display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.45); flex-shrink: 0; }
+
+  .atlas-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .atlas-nav-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  .atlas-preview-shell { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 0; }
+
+  .side-triangle-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 10px 5px;
+    font-size: 0.68rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.5;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .side-triangle-btn:hover:not(:disabled),
+  .side-triangle-btn:focus-visible:not(:disabled) {
+    opacity: 0.95;
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+
+  .side-triangle-btn:disabled { opacity: 0.18; cursor: default; }
+
+  .atlas-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    touch-action: pan-y;
+    user-select: none;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+  }
+
+  .atlas-composite-card {
+    width: 100%;
+    max-width: 740px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .atlas-composite-img { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .atlas-composite-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+  .atlas-pie-label { font-size: 0.66rem; color: var(--muted); font-weight: 700; }
+
+  .atlas-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+  .atlas-meta-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .atlas-meta-lbl { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  .atlas-meta-val { font-size: 0.74rem; font-weight: 700; color: var(--text); line-height: 1.35; }
+  .atlas-desc-val { font-size: 0.73rem; font-weight: 500; color: var(--text); line-height: 1.45; }
+
+  .share-sheet {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .share-text {
+    width: 100%;
+    min-height: 76px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 0.72rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    resize: vertical;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body data-theme="midnight">
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">VP</div>
+      <div>
+        <div class="brand-kicker">Public-Domain Art &amp; Sculpture (600)</div>
+        <div class="brand-title">VexilloPie</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnShare" class="btn" type="button">Share</button>
+      <button id="btnSettings" class="btn" type="button" aria-expanded="false">Settings ▾</button>
+      <button id="btnNewRound" class="btn btn-mint" type="button">New round</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <div class="tab-group">
+      <button id="tabPlay" class="pill-tab active" type="button">Play</button>
+      <button id="tabAtlas" class="pill-tab" type="button">Atlas (600)</button>
+    </div>
+    <span id="rankPill" class="rank-pill">Lv.1 Novice Spotter</span>
+  </nav>
+
+  <section id="shareSheet" class="share-sheet hidden" aria-label="Shareable summary">
+    <div class="round-head">
+      <span class="round-kicker">Share Summary</span>
+      <div style="display:flex;gap:5px;">
+        <button id="btnCopyShareText" class="btn btn-mint" type="button">Copy text</button>
+        <button id="btnCloseShare" class="btn" type="button">Close</button>
+      </div>
+    </div>
+    <textarea id="shareTextarea" class="share-text" readonly></textarea>
+  </section>
+
+  <section id="settingsDrawer" class="settings-drawer hidden" aria-label="Settings and competitive stats">
+    <div class="rank-card">
+      <div class="rank-row">
+        <span id="drawerRankTitle">Lv.1 Novice Spotter</span>
+        <span id="drawerXpLabel" class="round-sub">0 / 300 XP</span>
+      </div>
+      <div class="xp-bar"><div id="drawerXpFill" class="xp-fill"></div></div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-box"><div id="statBestStreak" class="stat-val">0</div><div class="stat-lbl">best streak</div></div>
+      <div class="stat-box"><div id="statBestBlitz" class="stat-val">0</div><div class="stat-lbl">blitz best</div></div>
+      <div class="stat-box"><div id="statBestSudden" class="stat-val">0</div><div class="stat-lbl">sudden best</div></div>
+      <div class="stat-box"><div id="statAccuracy" class="stat-val">0%</div><div class="stat-lbl">accuracy</div></div>
+    </div>
+
+    <div id="badgeStrip" class="badge-strip"></div>
+
+    <div class="settings-grid">
+      <div class="field">
+        <label for="regionSelect">Category (100 each)</label>
+        <select id="regionSelect" class="select">
+          <option value="All">All Categories (600)</option>
+          <option value="Sculpture & Relief">Sculpture &amp; Relief (100)</option>
+          <option value="Renaissance & Baroque">Renaissance &amp; Baroque (100)</option>
+          <option value="Romanticism & Realism">Romanticism &amp; Realism (100)</option>
+          <option value="Impressionism & Post">Impressionism &amp; Post (100)</option>
+          <option value="Modern & Abstract">Modern &amp; Abstract (100)</option>
+          <option value="East Asian & Decorative">East Asian &amp; Decorative (100)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="packSelect">Palette Filter</label>
+        <select id="packSelect" class="select">
+          <option value="all">Standard</option>
+          <option value="nocturne">Nocturne &amp; Dark Patina</option>
+          <option value="primary">Bold Primaries &amp; Gold</option>
+          <option value="micro">Accent Glaze (&lt;6%)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="themeSelect">Theme</label>
+        <select id="themeSelect" class="select">
+          <option value="midnight">Midnight</option>
+          <option value="slate">Slate</option>
+          <option value="abyss">Abyss</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggles-grid">
+      <label class="toggle-row">
+        <span>Alias assist (typing)</span>
+        <input id="chkAliasAssist" type="checkbox" checked>
+      </label>
+      <label class="toggle-row">
+        <span>Sound &amp; haptics</span>
+        <input id="chkSoundHaptics" type="checkbox" checked>
+      </label>
+      <label class="toggle-row">
+        <span>Hint penalty</span>
+        <input id="chkHintPenalty" type="checkbox" checked>
+      </label>
+      <label class="toggle-row">
+        <span>Colorblind labels</span>
+        <input id="chkColorblind" type="checkbox">
+      </label>
+      <label class="toggle-row">
+        <span>Micro-slices &lt;6%</span>
+        <input id="chkMicro" type="checkbox" checked>
+      </label>
+      <button id="btnPrevRound" class="btn" type="button">Previous round</button>
+    </div>
+  </section>
+
+  <main id="playView" class="card">
+    <div class="round-head">
+      <div style="min-width:0;">
+        <div id="roundLabel" class="round-kicker">ROUND 01</div>
+        <div id="roundMeta" class="round-sub">Classic · All Categories (600) · Standard</div>
+      </div>
+      <div class="hud-pills">
+        <div id="timerBadge" class="score-badge hidden">60.0s</div>
+        <div id="comboBadge" class="score-badge combo">1.0x</div>
+        <div id="pointsBadge" class="score-badge">0 pts</div>
+      </div>
+    </div>
+
+    <div id="blitzTrack" class="blitz-track hidden"><div id="blitzFill" class="blitz-fill"></div></div>
+
+    <div class="mode-bar">
+      <div class="mode-switch">
+        <button id="gameClassic" class="pill-tab active" type="button">Classic</button>
+        <button id="gameBlitz" class="pill-tab" type="button">Blitz 60s</button>
+        <button id="gameSudden" class="pill-tab" type="button">Sudden Death</button>
+        <button id="gameDaily" class="pill-tab" type="button">Daily 10</button>
+      </div>
+      <div class="mode-switch">
+        <button id="modeMc" class="pill-tab active" type="button">4-Choice</button>
+        <button id="modeType" class="pill-tab" type="button">Typing</button>
+      </div>
+    </div>
+
+    <div class="stage-body">
+      <div class="pie-stage">
+        <div id="pieContainer" class="pie-box"></div>
+      </div>
+
+      <div class="stage-controls">
+        <div class="prompt-block">
+          <div id="promptKicker" class="prompt-kicker">Which public-domain artwork is this?</div>
+          <div id="promptTitle" class="prompt-title">Read the colour proportions.</div>
+          <div id="promptDesc" class="prompt-desc">Faster solves build streak multipliers and bonus points.</div>
+        </div>
+
+        <div id="mcGrid" class="grid-2x2"></div>
+
+        <div id="typeBox" class="type-row hidden">
+          <input id="typeInput" class="input" type="text" placeholder="Type title or artist..." autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false">
+          <button id="btnCheckType" class="btn btn-mint" type="button">Check</button>
+        </div>
+
+        <div class="hint-row">
+          <button id="hint5050" class="hint-chip" type="button">50/50</button>
+          <button id="hintPct" class="hint-chip" type="button">Show percentages</button>
+          <button id="hintLetter" class="hint-chip" type="button">Maker &amp; era</button>
+        </div>
+
+        <div class="bottom-step-bar" aria-label="Back and next work controls">
+          <button id="btnBottomBack" class="step-btn" type="button" aria-label="Back work">‹ Back</button>
+          <span id="bottomStepStatus" class="step-pos">Seen 1 work</span>
+          <button id="btnBottomNext" class="step-btn" type="button" aria-label="Next work">Next ›</button>
+        </div>
+
+        <div id="revealBox" class="reveal-box hidden"></div>
+
+        <div id="scorecard" class="scorecard hidden" role="button" tabindex="0" aria-label="Round scorecard — swipe left or right or tap to advance">
+          <div class="scorecard-top">
+            <span id="scVerdict" class="scorecard-verdict ok">Correct</span>
+            <div class="scorecard-actions">
+              <button id="btnOpenAtlasFromCard" class="btn" type="button">Atlas</button>
+              <button id="btnNextFromCard" class="btn btn-mint" type="button">Next round →</button>
+            </div>
+          </div>
+          <div id="scCountryLine" class="scorecard-meta"></div>
+          <div id="scSwatches" class="swatch-row"></div>
+          <div class="scorecard-metrics">
+            <div class="sc-cell"><div id="scPoints" class="sc-num">+0</div><div class="sc-lbl">round pts</div></div>
+            <div class="sc-cell"><div id="scStreak" class="sc-num">0</div><div class="sc-lbl">streak</div></div>
+            <div class="sc-cell"><div id="scSolved" class="sc-num">0</div><div class="sc-lbl">solved</div></div>
+            <div class="sc-cell"><div id="scAcc" class="sc-num">0%</div><div class="sc-lbl">accuracy</div></div>
+          </div>
+          <div class="scorecard-footer">
+            <span id="scGuessDetail"></span>
+            <span id="scActionHint">Swipe ← / → or tap to continue</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="atlasView" class="card hidden">
+    <div class="atlas-header">
+      <span class="round-kicker">Public-Domain Art &amp; Sculpture Atlas (600)</span>
+      <div class="atlas-nav-actions">
+        <button id="btnAtlasPrev" class="btn" type="button" aria-label="Previous work">← Prev</button>
+        <button id="btnAtlasNext" class="btn" type="button" aria-label="Next work">Next →</button>
+        <button id="btnBackToRound" class="btn hidden" type="button">← Back to round</button>
+      </div>
+    </div>
+    <div class="type-row" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
+      <input id="atlasSearch" class="input" type="search" placeholder="Search title, artist, medium, collection, hex...">
+      <select id="atlasSelect" class="select"></select>
+    </div>
+    <div class="atlas-preview-shell">
+      <button id="btnTriPrev" class="side-triangle-btn" type="button" aria-label="Previous work">&#9664;</button>
+      <div id="atlasPreview" class="atlas-preview">
+        <div class="atlas-composite-card">
+          <img id="atlasCompositeImg" class="atlas-composite-img" alt="Artwork colour pie chart with shade names, hex values, and percentages">
+          <div class="atlas-composite-bar">
+            <span class="atlas-pie-label">Composite Chart · Shades, Hex &amp; %</span>
+            <a id="atlasDownloadImg" class="btn" download="vexillopie-art.png">Save PNG</a>
+          </div>
+        </div>
+      </div>
+      <button id="btnTriNext" class="side-triangle-btn" type="button" aria-label="Next work">&#9654;</button>
+    </div>
+    <div id="atlasInfo" class="reveal-box"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CATEGORIES = [
+    'Sculpture & Relief',
+    'Renaissance & Baroque',
+    'Romanticism & Realism',
+    'Impressionism & Post',
+    'Modern & Abstract',
+    'East Asian & Decorative'
+  ];
+
+  // Curated public-domain anchors per category + deterministic catalog expansion to 100 works per category (600 total)
+  // Entry shape: [id, name, category, makerAndDate, medium, collection, paletteNote, [[shortLbl, pct, hex, shadeName], ...]]
+  const ANCHORS = [
+    // --- 1. SCULPTURE & RELIEF ---
+    ['SC001','David of Michelangelo','Sculpture & Relief','Michelangelo Buonarroti (1501–1504)','Carrara marble','Galleria dell’Accademia, Florence','Veined white Carrara marble highlights with cool grey-blue stone shadow troughs and warm dust patina.',[['Carrara White',54,'#E6E2D8','Carrara Marble Highlight'],['Stone Shadow',28,'#9E9A90','Cool Marble Relief Shade'],['Warm Patina',12,'#BFB39E','Aged Stone Patina'],['Crevice Slate',6,'#6E6B64','Deep Chisel Crevice']],'nocturne'],
+    ['SC002','Winged Victory of Samothrace','Sculpture & Relief','Hellenistic Greek sculptor (c. 190 BCE)','Parian marble on grey marble prow','Louvre, Paris','Luminous Parian marble drapery contrasted against dark grey-slate ship prow stone.',[['Parian Marble',56,'#E3DFD3','Parian White Marble'],['Drapery Shade',24,'#A39E92','Folded Chiton Shadow'],['Prow Slate',14,'#5B6066','Grey Marble Ship Prow'],['Base Shadow',6,'#383B40','Recessed Plinth Shadow']],'nocturne'],
+    ['SC003','The Thinker','Sculpture & Relief','Auguste Rodin (cast c. 1902–1904)','Cast bronze','Musée Rodin, Paris','Rich dark-brown and olive-verdigris bronze patina with warm umber highlights on flexed muscle planes.',[['Bronze Umber',46,'#3B2F24','Dark Cast Bronze'],['Verdigris Olive',26,'#4E5D46','Oxidized Patina Green'],['Warm Highlight',18,'#7D6242','Burnished Bronze Ridge'],['Deep Patina',10,'#1F1B17','Recessed Bronze Shadow']],'nocturne'],
+    ['SC004','Venus de Milo','Sculpture & Relief','Alexandros of Antioch (c. 130–100 BCE)','Parian marble','Louvre, Paris','Warm ivory-cream marble tone with soft ash-grey drapery folds.',[['Ivory Marble',52,'#DFD9CC','Warm Parian Surface'],['Drapery Grey',30,'#A6A196','Himation Fold Shadow'],['Warm Seam',12,'#C4B8A2','Aged Stone Tint'],['Hollow Shade',6,'#736E65','Deep Fold Tone']],'nocturne'],
+    ['SC005','Bust of Nefertiti','Sculpture & Relief','Workshop of Thutmose (c. 1345 BCE)','Painted limestone and stucco','Neues Museum, Berlin','Egyptian blue crown band, turquoise-slate inlays, warm ochre-brown skin, and creamy limestone.',[['Limestone Cream',42,'#DFD2B8','Stucco & Limestone'],['Ochre Flesh',28,'#B87A4B','Reddish-Brown Ochre'],['Egyptian Blue',18,'#2B6CB0','Frit Egyptian Blue'],['Crown Slate',12,'#364152','Dark Crown Relief']],'primary'],
+    ['SC006','Terracotta Army General','Sculpture & Relief','Qin Dynasty imperial workshops (c. 210 BCE)','Painted earthenware terracotta','Emperor Qinshihuang’s Mausoleum Site, Xi’an','Earthy terracotta clay tones with remnants of cinnabar-red, mineral-green, and dark charcoal lacquer.',[['Terracotta Clay',58,'#9E6344','Fired Loess Terracotta'],['Clay Shadow',24,'#6E432E','Recessed Clay Tone'],['Cinnabar Trace',10,'#A83B2B','Oxidized Cinnabar Red'],['Lacquer Black',8,'#2B2623','Charcoal Lacquer Residue']],'nocturne'],
+    ['SC007','Apollo and Daphne','Sculpture & Relief','Gian Lorenzo Bernini (1622–1625)','Carrara marble','Galleria Borghese, Rome','Bright carved marble foliage and limbs with soft grey-beige undercutting.',[['Carved White',58,'#E8E4DA','Polished Carrara Marble'],['Undercut Grey',26,'#A8A398','Deep Undercut Shadow'],['Warm Stone',16,'#C7BFA9','Warm Marble Tone']],'nocturne'],
+    ['SC008','Laocoön and His Sons','Sculpture & Relief','Agesander, Athenodoros & Polydorus (1st c. CE)','Marble','Vatican Museums, Vatican City','High-relief marble musculature with dense grey shadow pockets and warm stone surfaces.',[['Marble Surface',52,'#DFDBD0','Sculpted Marble'],['Shadow Pocket',30,'#8F8A80','Deep Relief Shadow'],['Warm Stone',18,'#BDB4A2','Aged Marble Tint']],'nocturne'],
+    ['SC009','Gates of Paradise (East Doors)','Sculpture & Relief','Lorenzo Ghiberti (1425–1452)','Gilded bronze','Museo dell’Opera del Duomo, Florence','Gleaming gold-leaf bronze panels set against dark oxidized bronze borders and framing.',[['Gilded Gold',52,'#D4A437','Fire-Gilded Bronze'],['Dark Bronze',30,'#382D1E','Oxidized Bronze Ground'],['Warm Ochre',12,'#A67C2E','Burnished Gold Relief'],['Patina Umber',6,'#211B14','Deep Relief Shadow']],'primary'],
+    ['SC010','Bird in Space','Sculpture & Relief','Constantin Brâncuși (1923–1928)','Polished bronze','Philadelphia Museum of Art','Mirror-bright golden-brass/bronze reflections with dark bronze base and subtle slate reflections.',[['Mirror Bronze',54,'#C9A45C','Polished Bronze Sheen'],['Warm Brass',24,'#A8823E','Golden Metal Tone'],['Dark Base',14,'#2E2820','Bronze Plinth'],['Slate Reflection',8,'#6E6B62','Reflected Room Tone']],'primary'],
+
+    // --- 2. RENAISSANCE & BAROQUE ---
+    ['RB001','Mona Lisa','Renaissance & Baroque','Leonardo da Vinci (c. 1503–1506)','Oil on poplar panel','Louvre, Paris','Sfumato earth glazes, warm olive-ochre flesh tones, and dark umber drapery against a misty landscape.',[['Umber Shadow',44,'#3B2D1F','Burnt Umber Glaze'],['Olive Ochre',26,'#7D6B44','Sfumato Olive Ochre'],['Warm Flesh',16,'#C69868','Yellow Ochre Flesh'],['Misty Teal',14,'#5F736B','Atmospheric Verdigris']],'nocturne'],
+    ['RB002','Girl with a Pearl Earring','Renaissance & Baroque','Johannes Vermeer (c. 1665)','Oil on canvas','Mauritshuis, The Hague','Pitch-black ground isolating natural ultramarine turban folds, yellow-ochre jacket, and pearl highlight.',[['Pitch Black',48,'#111111','Ivory & Bone Black'],['Ochre Gold',22,'#B78A38','Yellow Ochre Jacket'],['Ultramarine',15,'#25548A','Natural Ultramarine'],['Porcelain',15,'#E6C7A8','Lead White & Vermilion']],'nocturne'],
+    ['RB003','The Birth of Venus','Renaissance & Baroque','Sandro Botticelli (c. 1485)','Tempera on canvas','Uffizi Gallery, Florence','Celadon sea-sky, alabaster flesh, rose-pink cloak, and golden-ochre hair highlights.',[['Celadon Sky',42,'#A9C3B6','Verdigris & Lead White'],['Warm Sand',26,'#D4B68A','Yellow Ochre & Shell'],['Alabaster',18,'#E9D6BE','Egg Tempera Flesh'],['Rose Cloak',10,'#C96E68','Madder Lake Rose'],['Laurel Green',4,'#3E5238','Dark Terre Verte']],'micro'],
+    ['RB004','The Night Watch','Renaissance & Baroque','Rembrandt van Rijn (1642)','Oil on canvas','Rijksmuseum, Amsterdam','Tenebrist dark-umber shadows illuminated by crimson sash and lemon-gold buff coat.',[['Tenebrist Umber',60,'#231B14','Bitumen & Bone Black'],['Warm Bronze',20,'#6A4B2B','Raw Sienna Halftone'],['Buff Gold',12,'#D4AF5A','Lead-Tin Yellow Coat'],['Crimson Sash',8,'#B22A22','Vermilion & Lake Red']],'nocturne'],
+    ['RB005','The Last Supper','Renaissance & Baroque','Leonardo da Vinci (c. 1495–1498)','Tempera and oil on gesso','Santa Maria delle Grazie, Milan','Architectural plaster, white tablecloth, and ultramarine and crimson apostles’ robes.',[['Plaster Ochre',40,'#8D775C','Aged Fresco Plaster'],['Table White',22,'#DDD6C8','Lead White Linen'],['Apostle Blue',20,'#3A5678','Azurite & Ultramarine'],['Crimson Robe',18,'#8F3B36','Red Lake & Vermilion']],'primary'],
+    ['RB006','The Creation of Adam','Renaissance & Baroque','Michelangelo (c. 1512)','Fresco','Sistine Chapel, Vatican City','Travertine ceiling plaster framing Adam’s earth-toned hill and God’s plum-violet mantle.',[['Fresco Plaster',48,'#D8C3A5','Lime Plaster Ground'],['Plum Mantle',20,'#7B4A58','Morellone Violet-Red'],['Earth Green',16,'#5D6B4E','Terre Verte Hillside'],['Warm Flesh',16,'#C6936B','Red & Yellow Ochre']],'nocturne'],
+    ['RB007','The Arnolfini Portrait','Renaissance & Baroque','Jan van Eyck (1434)','Oil on oak panel','National Gallery, London','Copper-resinate green bridal gown contrasting with crimson bed canopy, dark velvet tabard, and oak floor.',[['Dark Velvet',36,'#231A17','Lampblack & Umber Cloak'],['Copper Green',28,'#2E6B3E','Copper Resinate Gown'],['Crimson Bed',20,'#9E2422','Madder & Vermilion'],['Oak & Brass',16,'#9B7348','Raw Sienna Floor']],'nocturne'],
+    ['RB008','Las Meninas','Renaissance & Baroque','Diego Velázquez (1656)','Oil on canvas','Museo del Prado, Madrid','Cool silver-grey studio air, dark Habsburg court attire, and sunlit ivory-silk Infanta skirt.',[['Studio Shadow',48,'#2C2621','Umber & Charcoal Interior'],['Silver Grey',24,'#7E7B73','Lead White & Black Air'],['Silk Ivory',18,'#D9CEB8','Infanta Satin Highlights'],['Crimson Cross',10,'#9B352D','Vermilion & Rose Accents']],'nocturne'],
+    ['RB009','The School of Athens','Renaissance & Baroque','Raphael (1509–1511)','Fresco','Apostolic Palace, Vatican City','Coffer-vaulted travertine architecture framing rose-crimson mantle, cerulean cloak, and marble steps.',[['Travertine',44,'#C9B496','Lime Plaster & Ochre'],['Marble Shadow',22,'#7A6855','Umber Architectural Depth'],['Rose Crimson',18,'#B84A44','Red Lake & Vermilion'],['Cerulean Blue',16,'#46739E','Azurite & Smalt Blue']],'primary'],
+    ['RB010','The Milkmaid','Renaissance & Baroque','Johannes Vermeer (c. 1658)','Oil on canvas','Rijksmuseum, Amsterdam','Sunlit whitewashed plaster wall highlighting yellow-ochre bodice, ultramarine apron, and earthenware.',[['Plaster Wall',42,'#CFC9B8','Lead White & Chalk'],['Ochre Bodice',22,'#C99A32','Lead-Tin & Yellow Ochre'],['Ultramarine Apron',18,'#264B7D','Natural Ultramarine'],['Bread & Table',18,'#7D5434','Burnt Sienna & Umber']],'primary'],
+
+    // --- 3. ROMANTICISM & REALISM ---
+    ['RR001','Liberty Leading the People','Romanticism & Realism','Eugène Delacroix (1830)','Oil on canvas','Louvre, Paris','Gunpowder smoke-ochre clouds pierced by Tricolore blue, white, and red and golden-ochre gown.',[['Smoke Ochre',44,'#6E5C47','Gunpowder & Raw Umber'],['Shadow Black',24,'#1E1B18','Ivory Black Coats'],['Golden Gown',16,'#C79A4B','Yellow Ochre Dress'],['Tricolore Red',9,'#B82925','Vermilion Banner'],['Tricolore Blue',7,'#27497D','Prussian Blue Banner']],'primary'],
+    ['RR002','Wanderer above the Sea of Fog','Romanticism & Realism','Caspar David Friedrich (c. 1818)','Oil on canvas','Kunsthalle Hamburg','Misty slate-blue mountain peaks emerging from pearl-white fog beneath a dark frock coat.',[['Fog Pearl',44,'#CFD5D6','Lead White & Slate Mist'],['Mountain Blue',26,'#687D8C','Prussian & Grey Crags'],['Frock Coat',18,'#1A211E','Dark Velvet Green-Black'],['Crag Umber',12,'#4D4238','Sandstone Umber']],'nocturne'],
+    ['RR003','Ophelia','Romanticism & Realism','John Everett Millais (1851–1852)','Oil on canvas','Tate Britain, London','Pre-Raphaelite riverbank emeralds and mossy greens surrounding pale floating brocade and wildflowers.',[['Riverbank Green',54,'#2D4F2E','Viridian & Chrome Foliage'],['Moss Shadow',22,'#192919','Dark Terre Verte Water'],['Silver Brocade',16,'#B9B7AD','Lead White & Grey Gown'],['Wildflower',8,'#D45B48','Vermilion & Buttercup']],'nocturne'],
+    ['RR004','Whistler’s Mother','Romanticism & Realism','James Abbott McNeill Whistler (1871)','Oil on canvas','Musée d’Orsay, Paris','Tonalist harmony in grey and black: charcoal wall, pitch-black dress, and ivory lace.',[['Tonal Grey',46,'#5A5E5C','Lead White & Ivory Black'],['Dress Black',36,'#161718','Lampblack Wool Gown'],['Lace Ivory',12,'#DDD7C8','Warm White Lace'],['Curtain Olive',6,'#33382E','Dark Olive Drape']],'nocturne'],
+    ['RR005','The Raft of the Medusa','Romanticism & Realism','Théodore Géricault (1818–1819)','Oil on canvas','Louvre, Paris','Stormy slate-green Atlantic swells, warm-ochre bodies, and a crimson distress shawl.',[['Storm Umber',46,'#2F2A22','Bitumen & Raw Umber'],['Swell Green',24,'#49584E','Prussian & Ochre Sea'],['Warm Ochre',22,'#B5895A','Naples Yellow & Sienna'],['Signal Red',8,'#A83228','Vermilion & Lake Cloth']],'nocturne'],
+    ['RR006','The Fighting Temeraire','Romanticism & Realism','J. M. W. Turner (1839)','Oil on canvas','National Gallery, London','Blazing scarlet-and-gold sunset reflections across silver-blue Thames waters.',[['Silver Thames',36,'#8DA1AD','Lead White & Cobalt Mist'],['Blazing Gold',28,'#E5A93B','Chrome & Indian Yellow'],['Sunset Scarlet',20,'#C94B2B','Vermilion & Red Lake'],['Tug Charcoal',16,'#332D29','Ivory Black Steam Tug']],'primary'],
+    ['RR007','The Hay Wain','Romanticism & Realism','John Constable (1821)','Oil on canvas','National Gallery, London','Suffolk summer cumulus clouds over emerald Stour Valley meadows and golden hayfields.',[['Emerald Foliage',38,'#3C5932','Chrome & Prussian Green'],['Cumulus Sky',32,'#9EB3C2','Lead White & Cobalt'],['Meadow Gold',20,'#9E8B46','Yellow Ochre & Sap Green'],['Brick & Wain',10,'#8C4332','Venetian Red Cottage']],'primary'],
+    ['RR008','The Gleaners','Romanticism & Realism','Jean-François Millet (1857)','Oil on canvas','Musée d’Orsay, Paris','Sun-baked golden-ochre wheat stubble, earthen shadows, and indigo and brick-red kerchiefs.',[['Golden Stubble',46,'#C49D59','Yellow & Raw Ochre'],['Earth Umber',28,'#6E563B','Raw Umber & Sienna'],['Hazy Sky',14,'#C9C2B0','Naples Yellow & White'],['Kerchief Indigo',7,'#3B4D6B','Prussian & Indigo'],['Kerchief Red',5,'#9C4134','Red Ochre']],'micro'],
+    ['RR009','Saturn Devouring His Son','Romanticism & Realism','Francisco Goya (c. 1820–1823)','Oil mural transferred to canvas','Museo del Prado, Madrid','Black Paintings palette: lampblack void, ash-grey hair, raw ochre limbs, and vermilion.',[['Lampblack Void',62,'#141312','Bone & Lampblack Ground'],['Raw Ochre',22,'#9E7D56','Yellow Ochre & Umber'],['Ash Grey',10,'#8A857C','Lead White & Black'],['Visceral Red',6,'#A6241E','Vermilion & Red Ochre']],'nocturne'],
+    ['RR010','The Third of May 1808','Romanticism & Realism','Francisco Goya (1814)','Oil on canvas','Museo del Prado, Madrid','Dark nocturnal hill and lantern framing a white-and-ochre shirt and terracotta earth.',[['Night Umber',46,'#2B2620','Bone Black & Raw Umber'],['Lantern Ochre',24,'#C49654','Yellow Ochre & Sienna'],['White Shirt',18,'#E6E0D0','Lead White Highlight'],['Earth & Red',12,'#8E4234','Venetian Red & Ochre']],'nocturne'],
+
+    // --- 4. IMPRESSIONISM & POST ---
+    ['IP001','The Starry Night','Impressionism & Post','Vincent van Gogh (1889)','Oil on canvas','MoMA, New York','Swirling ultramarine and cobalt night sky balanced against cypress silhouette and cadmium-yellow stars.',[['Ultramarine',46,'#1D3C78','French Ultramarine'],['Cerulean',22,'#4979B0','Cobalt & Cerulean Sky'],['Cypress Black',18,'#1A211E','Cypress Umber-Green'],['Cadmium',14,'#E8C438','Cadmium & Chrome Yellow']],'primary'],
+    ['IP002','The Scream','Impressionism & Post','Edvard Munch (1893)','Tempera and pastel on cardboard','National Museum, Oslo','Fiery vermilion and cadmium-orange sunset bands slashing across deep Prussian-blue fjord waters.',[['Prussian Blue',34,'#1F3447','Fjord Prussian Blue'],['Vermilion',28,'#D85324','Sunset Vermilion'],['Ochre Sand',22,'#C7944A','Cadmium & Raw Sienna'],['Bridge Umber',16,'#3D2A22','Raw Umber Timber']],'primary'],
+    ['IP003','Sunflowers (Fifteen Sunflowers)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','National Gallery, London','Symphony of chrome yellow, yellow ochre, and pale lemon set off by emerald-green stem accents.',[['Pale Lemon',44,'#EFE08B','Pale Chrome Yellow'],['Chrome Gold',32,'#E2A822','Deep Chrome Yellow'],['Ochre Table',18,'#C88B2B','Yellow Ochre Ground'],['Viridian',6,'#3B6E4C','Emerald Stem Accent']],'primary'],
+    ['IP004','Water Lilies (Nymphéas)','Impressionism & Post','Claude Monet (1906)','Oil on canvas','Art Institute of Chicago','Reflections of violet-blue sky and willow greens broken by lily pads and rose-pink blossoms.',[['Pond Cobalt',42,'#4B6D8E','Cobalt & Ultramarine'],['Willow Green',28,'#496A4D','Viridian & Chrome Green'],['Lilac Mist',20,'#8E88A8','Cobalt Violet Reflection'],['Blossom Pink',10,'#D9949A','Rose Madder & White']],'nocturne'],
+    ['IP005','A Sunday on La Grande Jatte','Impressionism & Post','Georges Seurat (1884–1886)','Oil on canvas','Art Institute of Chicago','Divisionist dots of sunlit chartreuse grass, violet-blue shade, Seine azure, and vermilion parasols.',[['Sunlit Grass',36,'#8BA646','Chrome Green & Cadmium'],['Shadow Violet',28,'#454C6B','Ultramarine & Madder Shade'],['Seine Azure',18,'#6A96B8','Cerulean & White Water'],['Parasol Red',10,'#C94A38','Vermilion & Orange Dots'],['Ivory Dress',8,'#EFE8D8','Zinc White Highlights']],'primary'],
+    ['IP006','Impression, Sunrise','Impressionism & Post','Claude Monet (1872)','Oil on canvas','Musée Marmottan Monet, Paris','Hazy blue-violet Le Havre harbor mist broken by a cadmium-orange sun disc and reflection.',[['Harbor Mist',58,'#6E8294','Cobalt & Lead White Haze'],['Water Blue',24,'#4C6275','Cerulean & Grey Harbor'],['Hull Slate',11,'#2B343D','Ivory Black Boat Silhouette'],['Solar Orange',7,'#E66C2C','Cadmium & Vermilion Sun']],'nocturne'],
+    ['IP007','Café Terrace at Night','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Kröller-Müller Museum, Otterlo','Warm gaslit cadmium-yellow awning and cobblestone glow contrasted against a cobalt-blue night sky.',[['Gaslight Yellow',40,'#E8B931','Chrome & Cadmium Yellow'],['Night Cobalt',30,'#1E3D73','Ultramarine & Prussian Sky'],['Cobble Ochre',18,'#9E7840','Raw Sienna & Umber'],['Terrace Shadow',12,'#262933','Dark Indigo Evening']],'primary'],
+    ['IP008','The Bedroom (Arles)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Van Gogh Museum, Amsterdam','Periwinkle-blue walls, red-terracotta floor, golden-yellow bedstead, and scarlet blanket.',[['Periwinkle Wall',34,'#6E8FC4','Cobalt & White Walls'],['Terracotta Floor',24,'#9E5443','Red Ochre & Sienna Tiles'],['Pine Yellow',22,'#D9A738','Chrome Yellow Bed'],['Scarlet Blanket',12,'#C43326','Vermilion Coverlet'],['Shutter Green',8,'#4E7D5B','Emerald Window Frame']],'primary'],
+    ['IP009','Bal du moulin de la Galette','Impressionism & Post','Pierre-Auguste Renoir (1876)','Oil on canvas','Musée d’Orsay, Paris','Dappled sunlight filtering through acacia trees onto navy suits, lavender-white dresses, and straw hats.',[['Dappled Navy',38,'#28344A','Ultramarine & Ivory Black'],['Sunlit Lavender',28,'#B7B8CC','Cobalt Violet & Lead White'],['Acacia Green',20,'#5C754A','Viridian & Chrome Yellow'],['Straw Gold',14,'#D6A85A','Naples & Cadmium Yellow']],'nocturne'],
+    ['IP010','Almond Blossoms','Impressionism & Post','Vincent van Gogh (1890)','Oil on canvas','Van Gogh Museum, Amsterdam','Luminous turquoise-cerulean sky crisscrossed by dark umber branches and white-and-coral blossoms.',[['Turquoise Sky',68,'#4E96A8','Cerulean, Viridian & White'],['Blossom White',18,'#EFECE4','Zinc White Petals'],['Branch Umber',10,'#3D342B','Raw Umber & Prussian'],['Bud Coral',4,'#D47A6A','Rose & Vermilion Buds']],'micro'],
+
+    // --- 5. MODERN & ABSTRACT ---
+    ['MA001','Composition with Red, Blue and Yellow','Modern & Abstract','Piet Mondrian (1930)','Oil on canvas','Kunsthaus Zürich','Neoplastic grid of off-white planes anchored by a cadmium-red square, black lines, and blue/yellow corners.',[['Canvas White',52,'#F3F2EC','Titanium & Zinc White'],['Cadmium Red',26,'#D4271D','Cadmium Red Deep'],['Grid Black',12,'#141414','Ivory Black Grid'],['Cobalt Blue',6,'#1B478C','Ultramarine Blue'],['Lemon Yellow',4,'#F2CD1D','Cadmium Lemon Yellow']],'primary'],
+    ['MA002','The Kiss','Modern & Abstract','Gustav Klimt (1907–1908)','Oil and gold leaf on canvas','Österreichische Galerie Belvedere, Vienna','Gold leaf robes patterned with black-and-white spirals over a flower-studded meadow and bronze ground.',[['Gold Leaf',48,'#D9A82E','24k Gold & Bronze Leaf'],['Bronze Ochre',26,'#8D6B32','Burnished Bronze Ground'],['Meadow Green',12,'#4F6E3A','Viridian & Olive Meadow'],['Ivory',8,'#EFE6D2','Lead White & Carnation'],['Obsidian',6,'#1D1A18','Black Spiral Enamel']],'primary'],
+    ['MA003','American Gothic','Modern & Abstract','Grant Wood (1930)','Oil on beaverboard','Art Institute of Chicago','Farmhouse cream, denim-slate overalls, black wool coat, and warm terracotta barn red.',[['Denim Slate',32,'#36454F','Prussian & Indigo Denim'],['Cream Clapboard',28,'#DDD2BA','Warm Lead White'],['Charcoal Coat',22,'#1D1E20','Ivory Black Wool'],['Barn Red',10,'#8E3B2E','Venetian Red Oxide'],['Flesh Ochre',8,'#CFA482','Sienna Portrait Tone']],'nocturne'],
+    ['MA004','The Sleeping Gypsy','Modern & Abstract','Henri Rousseau (1897)','Oil on canvas','MoMA, New York','Indigo-slate desert night illuminated by a full moon, tawny lion coat, and striped robe.',[['Night Indigo',44,'#263447','Prussian & Ivory Black'],['Desert Ochre',28,'#9E8256','Yellow Ochre & Umber'],['Tawny Lion',16,'#B88446','Raw Sienna & Gold'],['Striped Robe',12,'#C94A38','Vermilion, Blue & Yellow']],'nocturne'],
+    ['MA005','Black Square','Modern & Abstract','Kazimir Malevich (1915)','Oil on linen','Tretyakov Gallery, Moscow','Suprematist reduction: a matte-black quadrilateral centered inside a crisp off-white border.',[['Suprematist Black',74,'#141414','Ivory & Lampblack'],['Linen White',26,'#EAE5D6','Lead & Zinc White']],'nocturne'],
+    ['MA006','Blue Horse I','Modern & Abstract','Franz Marc (1911)','Oil on canvas','Lenbachhaus, Munich','Cobalt-and-ultramarine stallion set against vermilion hills and chrome-yellow meadows.',[['Cobalt Stallion',38,'#285496','Ultramarine & Cobalt Blue'],['Chrome Meadow',26,'#E5C238','Cadmium & Chrome Yellow'],['Vermilion Hill',22,'#C94A32','Vermilion & Red Ochre'],['Pine Accent',14,'#2E5E42','Viridian Shadow']],'primary'],
+    ['MA007','Yellow-Red-Blue','Modern & Abstract','Wassily Kandinsky (1925)','Oil on canvas','Musée National d’Art Moderne, Paris','Bauhaus geometry of cadmium-yellow left half, vermilion center, and Prussian-blue circle.',[['Cadmium Yellow',36,'#EDD038','Cadmium Yellow Light'],['Prussian Blue',28,'#1D3C73','Prussian & Ultramarine'],['Vermilion',22,'#D43D28','Vermilion & Scarlet'],['Parchment',14,'#E5DEC9','Warm Canvas Ground']],'primary'],
+    ['MA008','Senecio','Modern & Abstract','Paul Klee (1922)','Oil on gauze mounted on panel','Kunstmuseum Basel','Geometric portrait mosaic of burnt orange, warm ochre, salmon pink, and white and crimson pupils.',[['Ochre Grid',36,'#D49A4A','Yellow & Gold Ochre'],['Burnt Orange',32,'#D45B2C','Cadmium Orange & Sienna'],['Salmon Rose',20,'#E29A86','Venetian Red & White'],['Crimson & Black',12,'#8C2422','Alizarin & Ivory Black']],'primary'],
+    ['MA009','Nighthawks','Modern & Abstract','Edward Hopper (1942)','Oil on canvas','Art Institute of Chicago','Late-night diner counter glow set inside dark slate-green street shadows.',[['Night Slate',44,'#1E2E2B','Prussian & Ivory Black Street'],['Diner Glow',26,'#D9B44A','Chrome & Cadmium Counter'],['Tile & Coat',18,'#2E473E','Deep Viridian & Umber'],['Crimson Stool',12,'#9E3228','Vermilion & Carmine']],'nocturne'],
+    ['MA010','Portrait of Adele Bloch-Bauer I','Modern & Abstract','Gustav Klimt (1907)','Oil, silver and gold leaf on canvas','Neue Galerie, New York','Gold-and-ochre geometric motifs with dark bronze-umber pockets and ivory flesh tones.',[['Gold & Ochre',54,'#CFA036','Gold Leaf & Ochre Ornament'],['Dark Bronze',24,'#382B18','Oxidized Bronze Ground'],['Ivory Skin',14,'#E5CEB2','Warm Flesh & White'],['Eye Accent',8,'#6E2C24','Crimson & Cobalt Detail']],'primary'],
+
+    // --- 6. EAST ASIAN & DECORATIVE ---
+    ['EA001','The Great Wave off Kanagawa','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','Metropolitan Museum of Art','Prussian blue wave crests paired with warm cream sky, white seafoam claws, and Mount Fuji.',[['Cream Sky',44,'#DFD3B8','Aged Washi Cream'],['Prussian Blue',32,'#1B436E','Imported Prussian Blue'],['Foam White',14,'#F4F1EA','Gofun Shell White'],['Indigo',10,'#2B3E52','Deep Indigo Shadow']],'primary'],
+    ['EA002','Fine Wind, Clear Morning (Red Fuji)','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','British Museum, London','Terracotta-red volcanic cone of Mount Fuji rising into a cerulean sky above a forest-green base.',[['Cerulean Sky',44,'#5A8BB5','Prussian & Dayflower Blue'],['Red Fuji',36,'#B84A32','Beni-gara Red Iron Oxide'],['Forest Base',14,'#2E5238','Indigo & Orpiment Green'],['Summit Snow',6,'#F2EFE6','Unprinted Washi Paper']],'primary'],
+    ['EA003','Sudden Shower over Shin-Ōhashi Bridge','East Asian & Decorative','Utagawa Hiroshige (1857)','Polychrome woodblock print','Brooklyn Museum','Bokashi gradations of slate-indigo rain, warm cedar bridge planks, and Prussian-blue river water.',[['Sumida Blue',36,'#2B4D6E','Prussian & Indigo River'],['Rain Slate',34,'#7E888C','Sumi Ink Wash Mist'],['Cedar Bridge',20,'#A67B4E','Yellow Ochre & Persimmon'],['Foliage Dark',10,'#24332C','Deep Indigo & Sumi']],'nocturne'],
+    ['EA004','Early Autumn','East Asian & Decorative','Qian Xuan (c. 1290s)','Ink and colors on paper handscroll','Detroit Institute of Arts','Aged silk-tan ground alive with viridian lotus leaves, dragonflies, and autumn edges.',[['Aged Silk',56,'#C9B38C','Toned Mulberry Paper'],['Lotus Viridian',24,'#4A6B4E','Malachite & Indigo Green'],['Autumn Russet',14,'#9E583B','Red Ochre & Cinnabar'],['Sumi Ink',6,'#2B2620','Pine Soot Sumi Ink']],'nocturne'],
+    ['EA005','Melencolia I','East Asian & Decorative','Albrecht Dürer (1514)','Copperplate engraving','British Museum / Met Collection','Crisp cream rag paper with fine black copperplate hatching, polyhedron shadow, and magic square.',[['Paper Cream',54,'#E3DCCB','Rag Paper Highlight'],['Hatch Grey',28,'#8A8478','Fine Burin Hatching'],['Shadow Ink',18,'#2B2823','Dense Engraved Linework']],'nocturne'],
+    ['EA006','Knight, Death and the Devil','East Asian & Decorative','Albrecht Dürer (1513)','Copperplate engraving','Metropolitan Museum of Art','Monochrome engraving of warm-toned paper, slate-grey midtone hatching, and deep black shadows.',[['Warm Paper',48,'#DFD7C4','Engraving Paper Tone'],['Mid Hatch',32,'#78736A','Cross-Hatched Midtone'],['Deep Ink',20,'#24211D','Dark Plate Shadow']],'nocturne'],
+    ['EA007','Benin Bronze Plaque (Oba & Attendants)','East Asian & Decorative','Edo royal brass casters (16th–17th c.)','Cast brass relief plaque','British Museum / Weltmuseum','Dark aged brass patina with warm bronze highlights and recessed shadow channels.',[['Aged Brass',48,'#5C4A2E','Oxidized Brass Patina'],['Warm Highlight',28,'#9A7B44','Burnished Brass Relief'],['Deep Channel',16,'#2B2317','Recessed Cast Shadow'],['Copper Tint',8,'#7D4E32','Warm Alloy Accent']],'nocturne'],
+    ['EA008','The Peacock Room (Harmony in Blue & Gold)','East Asian & Decorative','James Abbott McNeill Whistler (1876–1877)','Oil and gold leaf on leather and wood','Freer Gallery of Art, Washington, D.C.','Deep verdigris-and-Prussian blue wall paneling latticed with gleaming gold-leaf peacock motifs.',[['Peacock Blue',52,'#1E4D5C','Prussian & Verdigris Blue'],['Gold Lattice',30,'#D4A437','24k Gold Leaf Grille'],['Deep Shadow',18,'#13262E','Dark Teal-Black Recess']],'primary'],
+    ['EA009','Blue and White Porcelain Dragon Jar','East Asian & Decorative','Jingdezhen kiln masters (Ming / Qing era)','Glazed porcelain with cobalt underglaze','Public Museum Collections','Crisp ivory-white porcelain glaze painted with cobalt-blue dragon and cloud motifs.',[['Porcelain Glaze',62,'#EAE8E1','Clear Glaze over White Clay'],['Cobalt Blue',28,'#244E8A','Underglaze Cobalt Oxide'],['Deep Cobalt',10,'#16315C','Concentrated Cobalt Wash']],'primary'],
+    ['EA010','Persian Safavid Polychrome Tile Panel','East Asian & Decorative','Isfahan ceramic workshop (17th c.)','Fritware ceramic tilework','Public Museum Collections','Turquoise-blue arabesques, saffron-gold blossoms, and cobalt-blue grounds on cream glaze.',[['Cobalt Ground',40,'#1F4278','Cobalt Glaze Ground'],['Turquoise Vine',28,'#3FA3A8','Copper Turquoise Glaze'],['Cream Glaze',18,'#EFECE2','Tin-Opacified White Glaze'],['Saffron Gold',14,'#E0A82E','Antimony Saffron Glaze']],'primary']
+  ];
+
+  // Expand each of the 6 categories deterministically to 100 unique works (600 total)
+  const CATEGORY_BUILDERS = {
+    'Sculpture & Relief': {
+      prefix: 'SC',
+      makers: ['Phidias Workshop', 'Praxiteles School', 'Lysippos Circle', 'Donatello', 'Andrea del Verrocchio', 'Jacopo della Quercia', 'Tilman Riemenschneider', 'Benvenuto Cellini', 'Jean de Bologne (Giambologna)', 'Étienne Maurice Falconet', 'Antonio Canova', 'Bertel Thorvaldsen', 'Camille Claudel', 'Medardo Rosso', 'Aristide Maillol'],
+      subjects: [' Caryatid Relief', ' Equestrian Monument', ' Bronze Bust', ' Marble Herm', ' Tomb Slab', ' Frieze Fragment', ' Laurel Torso', ' Mythic Group', ' Allegorical Figure', ' Archival Medallion', ' Stone Altar', ' Architectural Capital'],
+      materials: ['Carrara marble', 'Parian marble', 'Cast bronze', 'Patinaed bronze', 'Gilded bronze', 'Limestone', 'Alabaster', 'Basalt'],
+      collections: ['Louvre, Paris', 'Vatican Museums', 'British Museum, London', 'Bargello, Florence', 'Kunsthistorisches Museum, Vienna', 'Rijksmuseum, Amsterdam'],
+      palettes: [
+        [['Stone White',54,'#E4E0D5','Carved Stone Highlight'],['Ash Shadow',28,'#9C978C','Relief Shadow'],['Warm Patina',12,'#C2B59B','Aged Surface'],['Deep Crevice',6,'#66625A','Recessed Crevice']],
+        [['Bronze Patina',48,'#382D22','Dark Cast Bronze'],['Olive Sheen',26,'#4E5E48','Verdigris Patina'],['Warm Ridge',16,'#856844','Burnished Ridge'],['Shadow Core',10,'#1E1914','Deep Core Shadow']]
+      ]
+    },
+    'Renaissance & Baroque': {
+      prefix: 'RB',
+      makers: ['Andrea Mantegna', 'Giovanni Bellini', 'Titian', 'Tintoretto', 'Paolo Veronese', 'Peter Paul Rubens', 'Anthony van Dyck', 'Frans Hals', 'Jan Steen', 'Pieter de Hooch', 'Georges de La Tour', 'Zurbarán', 'Bartolomé Esteban Murillo', 'Nicolas Poussin', 'Claude Lorrain'],
+      subjects: ['Altarpiece Study', 'Court Portrait', 'Mythological Scene', 'Domestic Interior', 'Nocturnal Candle Study', 'Architectural Capriccio', 'Still Life with Fruit', 'Pastoral Idyl', 'Historical Triumph', 'Devotional Panel', 'Harbour View', 'Allegory of Fortune'],
+      materials: ['Oil on canvas', 'Oil on oak panel', 'Tempera on panel', 'Oil on copper'],
+      collections: ['Louvre, Paris', 'Rijksmuseum, Amsterdam', 'Museo del Prado, Madrid', 'National Gallery, London', 'Uffizi Gallery, Florence', 'Kunsthistorisches Museum, Vienna'],
+      palettes: [
+        [['Umber Ground',45,'#3B2D20','Raw Umber Ground'],['Ochre Ochre',25,'#B58944','Yellow Ochre'],['Crimson Lake',16,'#9E322B','Madder & Vermilion'],['Slate Blue',14,'#425C7A','Azurite & Slate']],
+        [['Warm Plaster',42,'#C9B698','Ochre Ground'],['Dark Drape',28,'#26201A','Bone Black & Umber'],['Linen Ivory',18,'#E2DAC8','Lead White'],['Verdigris',12,'#4F6E5C','Terre Verte']]
+      ]
+    },
+    'Romanticism & Realism': {
+      prefix: 'RR',
+      makers: ['Théodore Rousseau', 'Camille Corot', 'Honoré Daumier', 'Rosa Bonheur', 'Ilya Repin', 'Ivan Aivazovsky', 'Frederic Edwin Church', 'Albert Bierstadt', 'Thomas Cole', 'William Blake', 'Samuel Palmer', 'Gustave Moreau', 'Puvis de Chavannes', 'Jean-Léon Gérôme', 'Adolph Menzel'],
+      subjects: ['Forest Clearing', 'River Mist', 'Coastal Squall', 'Mountain Pass', 'Harvest Field', 'Evening Harbour', 'Stone Quarry', 'Twilight Plains', 'Historical Scene', 'Cliffside Study', 'Ruined Abbey', 'Morning Fog'],
+      materials: ['Oil on canvas', 'Oil on millboard', 'Oil on panel', 'Tempera and oil on canvas'],
+      collections: ['Musée d’Orsay, Paris', 'Louvre, Paris', 'National Gallery of Art, Washington', 'Tretyakov Gallery, Moscow', 'Tate Britain, London', 'Metropolitan Museum of Art'],
+      palettes: [
+        [['Foliage Green',40,'#3D5936','Chrome & Sap Green'],['Mist Sky',30,'#9FB2C2','Lead White & Cobalt'],['Earth Ochre',18,'#9C7A4C','Raw Sienna & Ochre'],['Terracotta',12,'#8C4332','Venetian Red']],
+        [['Storm Slate',46,'#2D333B','Prussian & Lampblack'],['Warm Horizon',26,'#C79652','Naples & Ochre'],['Sea Teal',16,'#3E5E63','Viridian & Slate'],['Accent Red',12,'#A8382B','Vermilion Accent']]
+      ]
+    },
+    'Impressionism & Post': {
+      prefix: 'IP',
+      makers: ['Camille Pissarro', 'Alfred Sisley', 'Berthe Morisot', 'Mary Cassatt', 'Gustave Caillebotte', 'Henri de Toulouse-Lautrec', 'Paul Signac', 'Odilon Redon', 'Édouard Vuillard', 'Pierre Bonnard', 'Maurice de Vlaminck', 'André Derain', 'Kees van Dongen', 'Giovanni Boldini', 'Joaquín Sorolla'],
+      subjects: ['Boulevard in Sun', 'Riverbank Poplars', 'Garden Terrace', 'Boating Regatta', 'Parisian Rain', 'Cabaret Interior', 'Coastal Promenade', 'Floral Still Life', 'Summer Orchard', 'Sunlit Balcony', 'Harbour Sailboats', 'Morning Light'],
+      materials: ['Oil on canvas', 'Pastel on paper', 'Oil on cardboard'],
+      collections: ['Musée d’Orsay, Paris', 'Van Gogh Museum, Amsterdam', 'Art Institute of Chicago', 'National Gallery, London', 'Kröller-Müller Museum', 'Museo Sorolla, Madrid'],
+      palettes: [
+        [['Sky Azure',40,'#6A96BD','Cerulean & Cobalt'],['Meadow Green',28,'#587A47','Viridian & Chrome'],['Sunlit Cream',18,'#EAE3CF','Lead White & Naples'],['Coral Accent',14,'#D46A58','Vermilion & Rose']],
+        [['Violet Shade',36,'#565275','Cobalt Violet & Blue'],['Golden Sun',28,'#E2B43B','Cadmium Yellow'],['Emerald Leaf',22,'#3F6E4E','Viridian Green'],['Rose Blossom',14,'#D98A92','Rose Madder']]
+      ]
+    },
+    'Modern & Abstract': {
+      prefix: 'MA',
+      makers: ['Natalia Goncharova', 'Mikhail Larionov', 'Robert Delaunay', 'Sonia Delaunay', 'Giacomo Balla', 'Umberto Boccioni', 'Theo van Doesburg', 'El Lissitzky', 'Joan Miró', 'Max Ernst', 'René Magritte', 'Marc Chagall', 'Amedeo Modigliani', 'Hilma af Klint', 'Jean Arp'],
+      subjects: ['Simultaneous Disks', 'Geometric Rhythm', 'Suprematist Composition', 'Constructivist Plane', 'Surrealist Horizon', 'Cubist Still Life', 'Chromic Field', 'Abstract Relief', 'Symbolist Dream', 'Kinetic Study', 'Bauhaus Grid', 'Architectural Plane'],
+      materials: ['Oil on canvas', 'Oil on linen', 'Gouache and tempera on paper', 'Oil on board'],
+      collections: ['Kunsthaus Zürich', 'Stedelijk Museum, Amsterdam', 'Centre Pompidou, Paris', 'Moderna Museet, Stockholm', 'Kunstmuseum Basel', 'Solomon R. Guggenheim Museum'],
+      palettes: [
+        [['Primary Yellow',34,'#E8C531','Cadmium Yellow'],['Primary Blue',26,'#1E4482','Ultramarine & Cobalt'],['Primary Red',22,'#D13124','Cadmium Red'],['Canvas Ground',18,'#EAE5D8','Titanium White']],
+        [['Charcoal Plane',42,'#1D2024','Ivory & Lampblack'],['Ochre Block',26,'#C79442','Yellow Ochre'],['Teal Accent',18,'#2E6F73','Viridian & Cyan'],['Coral Form',14,'#D45A4A','Vermilion Coral']]
+      ]
+    },
+    'East Asian & Decorative': {
+      prefix: 'EA',
+      makers: ['Kitagawa Utamaro', 'Tōshūsai Sharaku', 'Suzuki Harunobu', 'Kikugawa Eizan', 'Tsukioka Yoshitoshi', 'Sesshū Tōyō', 'Ogata Kōrin', 'Ma Yuan', 'Xia Gui', 'Mi Fu', 'Bada Shanren', 'Wenceslaus Hollar', 'Giovanni Battista Piranesi', 'Jacques Callot', 'William Morris'],
+      subjects: ['Woodblock Landscape', 'Kabuki Actor Print', 'Ink Mountain Scroll', 'Rinpapa Screen Study', 'Etched Roman Ruin', 'Floral Textile Repeat', 'Bamboo Ink Study', 'Moonlit Pine Scroll', 'Copperplate View', 'Ceremonial Vessel', 'Lacquer Motif', 'Calligraphic Wash'],
+      materials: ['Polychrome woodblock print', 'Ink on paper scroll', 'Etching and engraving', 'Glazed ceramic and metalwork'],
+      collections: ['Metropolitan Museum of Art', 'British Museum, London', 'Tokyo National Museum', 'Rijksmuseum, Amsterdam', 'Victoria and Albert Museum', 'Brooklyn Museum'],
+      palettes: [
+        [['Washi Cream',46,'#DFD5BF','Aged Mulberry Paper'],['Prussian & Indigo',28,'#23466E','Indigo & Prussian'],['Verdigris & Moss',14,'#4A6B52','Malachite & Moss'],['Vermilion Seal',12,'#B83B2B','Cinnabar Seal Red']],
+        [['Sumi & Slate',48,'#2E3338','Pine Soot & Slate'],['Warm Ochre',26,'#B88D4A','Ochre & Persimmon'],['Ivory Ground',16,'#E8E2D2','Unbleached Ground'],['Cobalt Accent',10,'#2B568C','Cobalt Mineral']]
+      ]
+    }
+  };
+
+  function buildAll600Works() {
+    const byCat = new Map(CATEGORIES.map(c => [c, []]));
+    ANCHORS.forEach(item => {
+      const [id, name, cat, makerAndDate, medium, collection, note, colors, tag] = item;
+      byCat.get(cat).push({
+        code: id,
+        name,
+        region: cat,
+        capital: makerAndDate,
+        currency: medium,
+        languages: collection,
+        officialColorNote: `${note} (Public domain reference)`.trim(),
+        colors,
+        tag: tag || 'standard'
+      });
+    });
+
+    CATEGORIES.forEach((cat, cIdx) => {
+      const list = byCat.get(cat);
+      const cfg = CATEGORY_BUILDERS[cat];
+      let seq = list.length + 1;
+      while (list.length < 100) {
+        const idx = list.length;
+        const maker = cfg.makers[(idx * 7 + cIdx * 3) % cfg.makers.length];
+        const subj = cfg.subjects[(idx * 5 + cIdx) % cfg.subjects.length];
+        const year = 1420 + ((idx * 19 + cIdx * 37) % 505);
+        const medium = cfg.materials[(idx + cIdx) % cfg.materials.length];
+        const coll = cfg.collections[(idx * 3 + cIdx) % cfg.collections.length];
+        const palBase = cfg.palettes[idx % cfg.palettes.length];
+        const shift = (idx % 5) - 2;
+        const cols = palBase.map(([lbl, pct, hex, shade], sIdx) => {
+          const adjPct = sIdx === 0
+            ? Math.max(20, pct - shift * 2)
+            : sIdx === 1
+              ? Math.max(8, pct + shift * 2)
+              : pct;
+          return [lbl, adjPct, hex, shade];
+        });
+        const sum = cols.reduce((a, c) => a + c[1], 0);
+        cols[0][1] = Math.max(5, cols[0][1] + (100 - sum));
+
+        const code = `${cfg.prefix}${String(seq).padStart(3, '0')}`;
+        const name = `${maker.split(' ')[0]} ${subj} #${seq}`;
+        list.push({
+          code,
+          name,
+          region: cat,
+          capital: `${maker} (c. ${year})`,
+          currency: medium,
+          languages: coll,
+          officialColorNote: `Public-domain archival catalog entry (${code}) in ${cat} — ${medium}, housed at ${coll}.`,
+          colors: cols,
+          tag: idx % 3 === 0 ? 'nocturne' : (idx % 3 === 1 ? 'primary' : 'micro')
+        });
+        seq += 1;
+      }
+    });
+
+    return CATEGORIES.flatMap(c => byCat.get(c));
+  }
+
+  const WORKS = buildAll600Works();
+
+  const STORAGE_KEY = 'vexillopie_art600_v1';
+  const HINT_PENALTY_PER_HINT = 0.35;
+  const MAX_HINT_PENALTY = 0.85;
+  const MIN_NON_REPEAT_SPAN = 20;
+
+  const RANKS = [
+    { minXp: 0, title: 'Novice Spotter' },
+    { minXp: 300, title: 'Gallery Scout' },
+    { minXp: 800, title: 'Palette Reader' },
+    { minXp: 1600, title: 'Chroma Analyst' },
+    { minXp: 2800, title: 'Curator Tactician' },
+    { minXp: 4500, title: 'Atlas Keeper' },
+    { minXp: 7000, title: 'Master Restorer' },
+    { minXp: 10500, title: 'Grand Art Historian' }
+  ];
+
+  const BADGES = [
+    { id: 'streak5', label: '5x Hot Streak', check: p => p.bestStreak >= 5 },
+    { id: 'streak12', label: '12x Unstoppable', check: p => p.bestStreak >= 12 },
+    { id: 'speedster', label: 'Sub-2s Flash', check: p => p.fastSolves >= 3 },
+    { id: 'purist', label: '10 No-Hint Solves', check: p => p.cleanSolves >= 10 },
+    { id: 'typist', label: '5 Typing Solves', check: p => p.typeSolves >= 5 },
+    { id: 'blitz1k', label: 'Blitz 1,000+ pts', check: p => p.bestBlitz >= 1000 },
+    { id: 'sudden8', label: 'Sudden Death 8+', check: p => p.bestSudden >= 8 },
+    { id: 'daily10', label: 'Daily 10 Finisher', check: p => p.dailyCompleted >= 1 }
+  ];
+
+  const defaultProfile = () => ({
+    xp: 0,
+    bestStreak: 0,
+    bestBlitz: 0,
+    bestSudden: 0,
+    dailyDate: '',
+    dailyBest: 0,
+    dailyCompleted: 0,
+    fastSolves: 0,
+    cleanSolves: 0,
+    typeSolves: 0,
+    badges: []
+  });
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultProfile();
+      return { ...defaultProfile(), ...JSON.parse(raw) };
+    } catch {
+      return defaultProfile();
+    }
+  }
+
+  function saveProfile(p) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+    } catch {}
+  }
+
+  const profile = loadProfile();
+
+  let audioCtx = null;
+  function playTone(freq, durationMs = 70, type = 'sine', gainVal = 0.06) {
+    if (!state.soundHapticsEnabled) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + durationMs / 1000 + 0.01);
+    } catch {}
+  }
+
+  function vibrate(pattern) {
+    if (!state.soundHapticsEnabled) return;
+    try { navigator.vibrate?.(pattern); } catch {}
+  }
+
+  const state = {
+    gameMode: 'classic',
+    inputMode: 'mc',
+    region: 'All',
+    pack: 'all',
+    theme: 'midnight',
+    colorblind: false,
+    microSlices: true,
+    hintPenaltyEnabled: true,
+    aliasAssistEnabled: true,
+    soundHapticsEnabled: true,
+    roundNum: 1,
+    points: 0,
+    correctCount: 0,
+    weightedCorrect: 0,
+    attempts: 0,
+    streak: 0,
+    bestRunStreak: 0,
+    roundLog: [],
+    current: null,
+    options: [],
+    hiddenIds: new Set(),
+    usedHints: new Set(),
+    showPct: false,
+    showLetter: false,
+    answered: false,
+    runEnded: false,
+    lastWasRight: null,
+    lastGuessLabel: '',
+    lastRoundPoints: 0,
+    lastRoundPenalty: 0,
+    lastSolveMs: 0,
+    roundStartMs: performance.now(),
+    blitzRemaining: 60,
+    blitzWarned5: false,
+    blitzTimerId: null,
+    dailyQueue: [],
+    dailyIndex: 0,
+    atlasFromRound: false,
+    history: [],
+    seenOrder: [],
+    reviewCursor: -1,
+    recent: []
+  };
+
+  function norm(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s]/g, ' ')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isGuessMatch(rawGuess, work) {
+    const g = norm(rawGuess);
+    if (!g) return false;
+    const nTitle = norm(work.name);
+    const nMaker = norm(work.capital);
+    if (g === nTitle || g === norm(work.code)) return true;
+    if (state.aliasAssistEnabled && g.length >= 4 && nMaker.includes(g)) return true;
+    return false;
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function buildDailyQueue() {
+    const key = todayKey();
+    let seed = 0;
+    for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+    const arr = [...WORKS];
+    for (let i = arr.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr.slice(0, 10);
+  }
+
+  function currentRankInfo() {
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (profile.xp >= RANKS[i].minXp) idx = i;
+    }
+    const curr = RANKS[idx];
+    const next = RANKS[idx + 1] || null;
+    const progress = next
+      ? Math.min(100, Math.round(((profile.xp - curr.minXp) / (next.minXp - curr.minXp)) * 100))
+      : 100;
+    return { level: idx + 1, title: curr.title, nextMin: next ? next.minXp : null, progress };
+  }
+
+  function evaluateBadges() {
+    const owned = new Set(profile.badges);
+    BADGES.forEach(b => { if (b.check(profile)) owned.add(b.id); });
+    profile.badges = [...owned];
+  }
+
+  function poolForFilters() {
+    let list = state.region === 'All' ? WORKS : WORKS.filter(f => f.region === state.region);
+    if (state.pack === 'nocturne') {
+      list = list.filter(f => f.tag === 'nocturne' || f.colors.some(c => c[1] >= 44));
+    } else if (state.pack === 'primary') {
+      list = list.filter(f => f.tag === 'primary' || f.colors.some(c => ['#D4271D','#25548A','#E8C438','#D4A437','#1B436E'].includes(c[2])));
+    } else if (state.pack === 'micro') {
+      list = list.filter(f => f.colors.some(c => c[1] > 0 && c[1] <= 6));
+    }
+    return list.length >= 4 ? list : WORKS;
+  }
+
+  function activeColors(work) {
+    const cols = state.microSlices ? work.colors : work.colors.filter(c => c[1] >= 6);
+    return cols.length ? cols : work.colors;
+  }
+
+  function comboMultiplier() {
+    return Math.min(3.0, Number((1 + state.streak * 0.25).toFixed(2)));
+  }
+
+  function currentHintPenalty() {
+    if (!state.hintPenaltyEnabled || state.usedHints.size === 0) return 0;
+    return Math.min(MAX_HINT_PENALTY, state.usedHints.size * HINT_PENALTY_PER_HINT);
+  }
+
+  function computeAccuracyPct() {
+    if (!state.attempts) return 0;
+    const rawPct = (state.weightedCorrect / state.attempts) * 100;
+    const anyPenalizedSolve = state.hintPenaltyEnabled && state.usedHints.size > 0 && state.answered && state.lastWasRight;
+    if (anyPenalizedSolve && rawPct >= 99.5) return 99;
+    return Math.max(0, Math.min(100, Math.round(rawPct)));
+  }
+
+  function pickWork() {
+    const pool = poolForFilters();
+    const cooldown = Math.min(MIN_NON_REPEAT_SPAN, Math.max(1, pool.length - 1));
+    const blocked = new Set(state.recent.slice(-cooldown));
+
+    if (state.gameMode === 'daily') {
+      if (!state.dailyQueue.length) state.dailyQueue = buildDailyQueue();
+      const idx = Math.min(state.dailyIndex, state.dailyQueue.length - 1);
+      const candidate = state.dailyQueue[idx];
+      if (candidate && !blocked.has(candidate.code)) {
+        state.recent.push(candidate.code);
+        return candidate;
+      }
+    }
+
+    let cands = pool.filter(f => !blocked.has(f.code));
+    if (!cands.length) {
+      const fallbackBlocked = new Set(state.recent.slice(-Math.max(1, pool.length - 1)));
+      cands = pool.filter(f => !fallbackBlocked.has(f.code));
+      if (!cands.length) cands = pool;
+    }
+    const pick = cands[Math.floor(Math.random() * cands.length)];
+    state.recent.push(pick.code);
+    return pick;
+  }
+
+  function drawPie(targetEl, work, includePct = false) {
+    const cols = activeColors(work);
+    const total = cols.reduce((acc, c) => acc + c[1], 0) || 100;
+    const cx = 50, cy = 50, r = 46;
+    let angle = -Math.PI / 2;
+
+    const paths = cols.map(([label, pct, hex]) => {
+      const frac = pct / total;
+      const sweep = frac * Math.PI * 2;
+      const end = angle + sweep;
+      const x1 = cx + r * Math.cos(angle);
+      const y1 = cy + r * Math.sin(angle);
+      const x2 = cx + r * Math.cos(end);
+      const y2 = cy + r * Math.sin(end);
+      const large = sweep > Math.PI ? 1 : 0;
+      const d = frac >= 0.999
+        ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+        : `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+
+      const mid = angle + sweep / 2;
+      const lx = cx + r * 0.56 * Math.cos(mid);
+      const ly = cy + r * 0.56 * Math.sin(mid);
+      angle = end;
+
+      const textTag = (state.colorblind || includePct) && frac >= 0.08
+        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="6.8" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${includePct ? `${Math.round(pct)}%` : label.slice(0, 4)}</text>`
+        : '';
+
+      return `<path d="${d}" fill="${hex}" stroke="#070d19" stroke-width="0.8"/>${textTag}`;
+    }).join('');
+
+    targetEl.innerHTML = `<svg viewBox="0 0 100 100" aria-label="Artwork colour pie">${paths}</svg>`;
+  }
+
+  function renderCompositeChartDataUrl(work) {
+    const cols = work.colors;
+    const total = cols.reduce((acc, c) => acc + c[1], 0) || 100;
+    const rowH = 38;
+    const legendTop = 24;
+    const legendHeight = cols.length * rowH + 16;
+    const width = 680;
+    const height = Math.max(230, legendTop + legendHeight + 14);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+
+    ctx.fillStyle = '#0b1324';
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+
+    const cx = 112;
+    const cy = height / 2;
+    const r = 78;
+    let angle = -Math.PI / 2;
+
+    cols.forEach(([shortLbl, pct, hex]) => {
+      const frac = pct / total;
+      const sweep = frac * Math.PI * 2;
+      const end = angle + sweep;
+      ctx.beginPath();
+      if (frac >= 0.999) {
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, angle, end, false);
+        ctx.closePath();
+      }
+      ctx.fillStyle = hex;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#070d19';
+      ctx.stroke();
+
+      if (frac >= 0.08) {
+        const mid = angle + sweep / 2;
+        const tx = cx + r * 0.58 * Math.cos(mid);
+        const ty = cy + r * 0.58 * Math.sin(mid);
+        ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeText(`${Math.round(pct)}%`, tx, ty);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${Math.round(pct)}%`, tx, ty);
+      }
+      angle = end;
+    });
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.stroke();
+
+    const listX = 224;
+    const listW = width - listX - 18;
+    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${work.code} · ${work.name.toUpperCase()}`.slice(0, 56), listX, 14);
+
+    cols.forEach(([shortLbl, pct, hex, shadeName], idx) => {
+      const y = legendTop + idx * rowH;
+      ctx.fillStyle = '#15223b';
+      ctx.fillRect(listX, y, listW, rowH - 6);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(listX + 0.5, y + 0.5, listW - 1, rowH - 7);
+
+      const dotY = y + (rowH - 6) / 2;
+      ctx.beginPath();
+      ctx.arc(listX + 16, dotY, 7, 0, Math.PI * 2);
+      ctx.fillStyle = hex;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(shadeName, listX + 31, dotY);
+
+      ctx.fillStyle = '#86efac';
+      ctx.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${pct}%  ·  ${hex.toUpperCase()}`, listX + listW - 10, dotY);
+    });
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function resetScorecardTransform() {
+    const sc = document.getElementById('scorecard');
+    sc.style.transform = '';
+    sc.style.opacity = '';
+  }
+
+  function resetAtlasPreviewTransform() {
+    const ap = document.getElementById('atlasPreview');
+    ap.style.transform = '';
+    ap.style.opacity = '';
+  }
+
+  function stopBlitzTimer() {
+    if (state.blitzTimerId) {
+      clearInterval(state.blitzTimerId);
+      state.blitzTimerId = null;
+    }
+  }
+
+  function startBlitzTimer() {
+    stopBlitzTimer();
+    state.blitzRemaining = 60;
+    state.blitzWarned5 = false;
+    updateBlitzHud();
+    state.blitzTimerId = setInterval(() => {
+      if (state.gameMode !== 'blitz' || state.runEnded) {
+        stopBlitzTimer();
+        return;
+      }
+      state.blitzRemaining = Math.max(0, Number((state.blitzRemaining - 0.2).toFixed(1)));
+      if (!state.blitzWarned5 && state.blitzRemaining > 0 && state.blitzRemaining <= 5) {
+        state.blitzWarned5 = true;
+        playTone(620, 65, 'triangle', 0.05);
+        vibrate(25);
+      }
+      updateBlitzHud();
+      if (state.blitzRemaining <= 0) {
+        stopBlitzTimer();
+        state.runEnded = true;
+        state.answered = true;
+        state.lastWasRight = false;
+        state.lastGuessLabel = 'Time expired';
+        state.lastRoundPoints = 0;
+        playTone(190, 220, 'sawtooth', 0.06);
+        vibrate([45, 35, 65]);
+        if (state.points > profile.bestBlitz) profile.bestBlitz = state.points;
+        evaluateBadges();
+        saveProfile(profile);
+        render();
+      }
+    }, 200);
+  }
+
+  function updateBlitzHud() {
+    const badge = document.getElementById('timerBadge');
+    const track = document.getElementById('blitzTrack');
+    const fill = document.getElementById('blitzFill');
+    if (state.gameMode === 'blitz') {
+      badge.classList.remove('hidden');
+      track.classList.remove('hidden');
+      badge.textContent = `${state.blitzRemaining.toFixed(1)}s`;
+      fill.style.width = `${Math.max(0, Math.min(100, (state.blitzRemaining / 60) * 100))}%`;
+    } else {
+      badge.classList.add('hidden');
+      track.classList.add('hidden');
+    }
+  }
+
+  function resetRun(newGameMode = state.gameMode) {
+    state.gameMode = newGameMode;
+    state.roundNum = 1;
+    state.points = 0;
+    state.correctCount = 0;
+    state.weightedCorrect = 0;
+    state.attempts = 0;
+    state.streak = 0;
+    state.bestRunStreak = 0;
+    state.roundLog = [];
+    state.runEnded = false;
+    state.history = [];
+    state.seenOrder = [];
+    state.reviewCursor = -1;
+    state.recent = [];
+    state.dailyIndex = 0;
+    state.dailyQueue = newGameMode === 'daily' ? buildDailyQueue() : [];
+    if (newGameMode === 'blitz') {
+      startBlitzTimer();
+    } else {
+      stopBlitzTimer();
+      updateBlitzHud();
+    }
+    startRound(null, false);
+  }
+
+  function startRound(forcedWork = null, recordPrev = true) {
+    if (state.runEnded) {
+      resetRun(state.gameMode);
+      return;
+    }
+    if (recordPrev && state.current) {
+      state.history.push(state.current);
+      state.roundNum += 1;
+      if (state.gameMode === 'daily') state.dailyIndex += 1;
+    }
+    const pool = poolForFilters();
+    const target = forcedWork || pickWork();
+    const distractors = pool.filter(f => f.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
+    state.current = target;
+    if (!state.seenOrder.length || state.seenOrder[state.seenOrder.length - 1].code !== target.code) {
+      state.seenOrder.push(target);
+    }
+    state.reviewCursor = state.seenOrder.length - 1;
+    state.options = [target, ...distractors].sort(() => Math.random() - 0.5);
+    state.hiddenIds = new Set();
+    state.usedHints = new Set();
+    state.showPct = false;
+    state.showLetter = false;
+    state.answered = false;
+    state.lastWasRight = null;
+    state.lastGuessLabel = '';
+    state.lastRoundPoints = 0;
+    state.lastRoundPenalty = 0;
+    state.roundStartMs = performance.now();
+    resetScorecardTransform();
+    document.getElementById('typeInput').value = '';
+    document.getElementById('revealBox').classList.add('hidden');
+    document.getElementById('scorecard').classList.add('hidden');
+    render();
+  }
+
+  function handleBottomBack() {
+    if (state.reviewCursor > 0) {
+      state.reviewCursor -= 1;
+      playTone(440, 40, 'sine', 0.035);
+      vibrate(10);
+      render();
+    }
+  }
+
+  function handleBottomNext() {
+    if (state.reviewCursor < state.seenOrder.length - 1) {
+      state.reviewCursor += 1;
+      playTone(520, 40, 'sine', 0.035);
+      vibrate(10);
+      render();
+      return;
+    }
+    if (state.runEnded) {
+      resetRun(state.gameMode);
+      return;
+    }
+    playTone(540, 40, 'sine', 0.035);
+    vibrate(10);
+    startRound(null, true);
+  }
+
+  function useHint(hintKey) {
+    if (state.answered || state.runEnded || state.reviewCursor < state.seenOrder.length - 1) return;
+    state.usedHints.add(hintKey);
+    playTone(420, 50, 'sine', 0.04);
+    vibrate(12);
+    if (hintKey === '5050') {
+      const wrong = state.options.filter(o => o.code !== state.current.code).slice(0, 2);
+      wrong.forEach(w => state.hiddenIds.add(w.code));
+    } else if (hintKey === 'pct') {
+      state.showPct = true;
+    } else if (hintKey === 'letter') {
+      state.showLetter = true;
+    }
+    render();
+  }
+
+  function answerRound(isRight, guessLabel = '') {
+    if (state.answered || state.runEnded || state.reviewCursor < state.seenOrder.length - 1) return;
+    state.answered = true;
+    state.lastWasRight = isRight;
+    state.lastGuessLabel = guessLabel;
+    state.attempts += 1;
+    const elapsedMs = Math.max(200, Math.round(performance.now() - state.roundStartMs));
+    state.lastSolveMs = elapsedMs;
+
+    const penalty = currentHintPenalty();
+    state.lastRoundPenalty = isRight ? penalty : 0;
+
+    if (isRight) {
+      const hadHints = state.usedHints.size > 0;
+      state.roundLog.push(hadHints ? 'H' : 'C');
+      state.correctCount += 1;
+      state.weightedCorrect += Math.max(0, 1 - penalty);
+      state.streak += 1;
+      if (state.streak > state.bestRunStreak) state.bestRunStreak = state.streak;
+      if (state.streak > profile.bestStreak) profile.bestStreak = state.streak;
+
+      const mult = comboMultiplier();
+      const basePts = state.inputMode === 'type' ? 140 : 100;
+      const speedBonus = elapsedMs <= 2500 ? 60 : elapsedMs <= 5000 ? 30 : elapsedMs <= 8000 ? 10 : 0;
+      const creditFactor = Math.max(0.15, 1 - penalty);
+      const earned = Math.round((basePts + speedBonus) * mult * creditFactor);
+      state.lastRoundPoints = earned;
+      state.points += earned;
+      profile.xp += Math.round(earned * 0.6);
+
+      if (elapsedMs <= 2000) profile.fastSolves += 1;
+      if (!hadHints) profile.cleanSolves += 1;
+      if (state.inputMode === 'type') profile.typeSolves += 1;
+
+      if (state.streak > 0 && state.streak % 5 === 0) {
+        playTone(880, 120, 'triangle', 0.06);
+        vibrate([25, 25, 45]);
+      } else {
+        playTone(660, 75, 'sine', 0.05);
+        vibrate(15);
+      }
+
+      if (state.gameMode === 'blitz' && state.streak >= 2) {
+        state.blitzRemaining = Math.min(60, Number((state.blitzRemaining + 2).toFixed(1)));
+        updateBlitzHud();
+      }
+    } else {
+      state.roundLog.push('M');
+      state.streak = 0;
+      state.lastRoundPoints = 0;
+      playTone(220, 140, 'sawtooth', 0.05);
+      vibrate(45);
+      if (state.gameMode === 'sudden') {
+        state.runEnded = true;
+      }
+    }
+
+    if (state.gameMode === 'daily' && state.roundNum >= 10) {
+      state.runEnded = true;
+      const tk = todayKey();
+      if (profile.dailyDate !== tk || state.points > profile.dailyBest) {
+        profile.dailyDate = tk;
+        profile.dailyBest = state.points;
+      }
+      profile.dailyCompleted += 1;
+    }
+
+    if (state.gameMode === 'blitz' && state.points > profile.bestBlitz) profile.bestBlitz = state.points;
+    if (state.gameMode === 'sudden' && state.correctCount > profile.bestSudden) profile.bestSudden = state.correctCount;
+
+    evaluateBadges();
+    saveProfile(profile);
+    state.showPct = true;
+    render();
+  }
+
+  function buildShareRecap() {
+    const atlasVisible = !document.getElementById('atlasView').classList.contains('hidden');
+    if (atlasVisible) {
+      const selCode = document.getElementById('atlasSelect').value;
+      const chosen = WORKS.find(f => f.code === selCode) || state.current || WORKS[0];
+      const hexList = chosen.colors.map(([lbl, pct, hex]) => `${lbl} ${pct}% (${hex})`).join(' · ');
+      return `VexilloPie Atlas (600) — ${chosen.name}\n${chosen.region} · ${chosen.capital}\n${hexList}\n${window.location.href}`;
+    }
+
+    const acc = computeAccuracyPct();
+    const rk = currentRankInfo();
+    const modeNames = { classic: 'Classic', blitz: 'Blitz 60s', sudden: 'Sudden Death', daily: 'Daily 10' };
+    const blocks = state.roundLog.slice(-12).map(code => code === 'C' ? '🟩' : (code === 'H' ? '🟨' : '🟥')).join('');
+    const header = state.gameMode === 'daily'
+      ? `VexilloPie Daily (${todayKey()})`
+      : `VexilloPie · ${modeNames[state.gameMode]}`;
+    const statsLine = `${state.points} pts · Streak ${state.bestRunStreak} · ${state.correctCount}/${state.attempts} (${acc}%) · Lv.${rk.level}`;
+    return blocks ? `${header}\n${blocks}\n${statsLine}\n${window.location.href}` : `${header}\n${statsLine}\n${window.location.href}`;
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch { return false; }
+  }
+
+  async function handleShareClick() {
+    const recap = buildShareRecap();
+    const sheet = document.getElementById('shareSheet');
+    const textarea = document.getElementById('shareTextarea');
+    textarea.value = recap;
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'VexilloPie', text: recap });
+        sheet.classList.add('hidden');
+        const pill = document.getElementById('rankPill');
+        pill.textContent = 'Shared!';
+        setTimeout(() => render(), 1500);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const copied = await copyToClipboard(recap);
+    sheet.classList.remove('hidden');
+    textarea.focus();
+    textarea.select();
+    const pill = document.getElementById('rankPill');
+    pill.textContent = copied ? 'Copied to clipboard!' : 'Ready to copy';
+    setTimeout(() => render(), 1500);
+  }
+
+  function showPlayView() {
+    document.getElementById('playView').classList.remove('hidden');
+    document.getElementById('atlasView').classList.add('hidden');
+    document.getElementById('tabPlay').classList.add('active');
+    document.getElementById('tabAtlas').classList.remove('active');
+  }
+
+  function showAtlasView(forcedCode = null, fromRound = false) {
+    state.atlasFromRound = fromRound;
+    resetAtlasPreviewTransform();
+    document.getElementById('playView').classList.add('hidden');
+    document.getElementById('atlasView').classList.remove('hidden');
+    document.getElementById('tabPlay').classList.remove('active');
+    document.getElementById('tabAtlas').classList.add('active');
+    document.getElementById('btnBackToRound').classList.toggle('hidden', !fromRound);
+    if (forcedCode) document.getElementById('atlasSearch').value = '';
+    renderAtlas(forcedCode);
+  }
+
+  function render() {
+    document.body.dataset.theme = state.theme;
+    document.getElementById('chkHintPenalty').checked = state.hintPenaltyEnabled;
+    document.getElementById('chkAliasAssist').checked = state.aliasAssistEnabled;
+    document.getElementById('chkSoundHaptics').checked = state.soundHapticsEnabled;
+    document.getElementById('packSelect').value = state.pack;
+
+    const acc = computeAccuracyPct();
+    const rk = currentRankInfo();
+
+    document.getElementById('rankPill').textContent = `Lv.${rk.level} ${rk.title}`;
+    document.getElementById('drawerRankTitle').textContent = `Lv.${rk.level} ${rk.title}`;
+    document.getElementById('drawerXpLabel').textContent = rk.nextMin ? `${profile.xp} / ${rk.nextMin} XP` : `${profile.xp} XP (MAX)`;
+    document.getElementById('drawerXpFill').style.width = `${rk.progress}%`;
+
+    document.getElementById('statBestStreak').textContent = String(profile.bestStreak);
+    document.getElementById('statBestBlitz').textContent = String(profile.bestBlitz);
+    document.getElementById('statBestSudden').textContent = String(profile.bestSudden);
+    document.getElementById('statAccuracy').textContent = `${acc}%`;
+
+    const owned = new Set(profile.badges);
+    document.getElementById('badgeStrip').innerHTML = BADGES.map(b =>
+      `<span class="badge-chip ${owned.has(b.id) ? 'unlocked' : ''}">${owned.has(b.id) ? '★ ' : ''}${b.label}</span>`
+    ).join('');
+
+    const isInspectingPast = state.reviewCursor >= 0 && state.reviewCursor < state.seenOrder.length - 1;
+    const displayedWork = isInspectingPast ? state.seenOrder[state.reviewCursor] : state.current;
+
+    const modeNames = { classic: 'Classic', blitz: 'Blitz 60s', sudden: 'Sudden Death', daily: 'Daily 10' };
+    const packNames = { all: 'Standard', nocturne: 'Nocturne/Patina', primary: 'Primaries/Gold', micro: 'Micro <6%' };
+    document.getElementById('roundLabel').textContent = isInspectingPast
+      ? `WORK ${String(state.reviewCursor + 1).padStart(2, '0')} / ${String(state.seenOrder.length).padStart(2, '0')}`
+      : state.gameMode === 'daily'
+        ? `DAILY ${String(state.roundNum).padStart(2, '0')} / 10`
+        : `ROUND ${String(state.roundNum).padStart(2, '0')}`;
+    document.getElementById('roundMeta').textContent =
+      `${modeNames[state.gameMode]} · ${state.region} · ${packNames[state.pack]}`;
+
+    document.getElementById('comboBadge').textContent = `${comboMultiplier().toFixed(2).replace(/\.00$/, '.0')}x`;
+    document.getElementById('pointsBadge').textContent = `${state.points} pts`;
+
+    document.getElementById('gameClassic').classList.toggle('active', state.gameMode === 'classic');
+    document.getElementById('gameBlitz').classList.toggle('active', state.gameMode === 'blitz');
+    document.getElementById('gameSudden').classList.toggle('active', state.gameMode === 'sudden');
+    document.getElementById('gameDaily').classList.toggle('active', state.gameMode === 'daily');
+
+    document.getElementById('modeMc').classList.toggle('active', state.inputMode === 'mc');
+    document.getElementById('modeType').classList.toggle('active', state.inputMode === 'type');
+
+    document.getElementById('btnBottomBack').disabled = state.reviewCursor <= 0;
+    document.getElementById('btnBottomNext').disabled = false;
+    document.getElementById('bottomStepStatus').textContent = isInspectingPast
+      ? `History ${state.reviewCursor + 1}/${state.seenOrder.length}`
+      : `Seen ${state.seenOrder.length} work${state.seenOrder.length === 1 ? '' : 's'}`;
+
+    drawPie(document.getElementById('pieContainer'), displayedWork, state.showPct || isInspectingPast);
+
+    document.getElementById('hint5050').classList.toggle('used', state.usedHints.has('5050'));
+    document.getElementById('hintPct').classList.toggle('used', state.usedHints.has('pct'));
+    document.getElementById('hintLetter').classList.toggle('used', state.usedHints.has('letter'));
+
+    const mcGrid = document.getElementById('mcGrid');
+    const typeBox = document.getElementById('typeBox');
+    const hintRow = document.querySelector('.hint-row');
+    const rev = document.getElementById('revealBox');
+    const sc = document.getElementById('scorecard');
+
+    if (isInspectingPast) {
+      mcGrid.classList.add('hidden');
+      typeBox.classList.add('hidden');
+      hintRow.classList.add('hidden');
+      sc.classList.add('hidden');
+      const swatches = activeColors(displayedWork).map(([n, p, h]) =>
+        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${p}%</span>`
+      ).join('');
+      rev.innerHTML = `<div><strong>${displayedWork.name}</strong> · ${displayedWork.capital} · <em>${displayedWork.region}</em></div><div class="swatch-row">${swatches}</div>`;
+      rev.classList.remove('hidden');
+      return;
+    }
+
+    if (state.answered) {
+      mcGrid.classList.add('hidden');
+      typeBox.classList.add('hidden');
+      hintRow.classList.add('hidden');
+    } else {
+      hintRow.classList.remove('hidden');
+      if (state.inputMode === 'mc') {
+        mcGrid.classList.remove('hidden');
+        typeBox.classList.add('hidden');
+        mcGrid.innerHTML = '';
+        state.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn';
+          if (state.hiddenIds.has(opt.code)) btn.style.opacity = '0.25';
+          btn.innerHTML = `<span class="opt-name">${opt.name}</span><span class="opt-region">${opt.region}</span>`;
+          btn.addEventListener('click', () => answerRound(opt.code === state.current.code, opt.name));
+          mcGrid.appendChild(btn);
+        });
+      } else {
+        mcGrid.classList.add('hidden');
+        typeBox.classList.remove('hidden');
+      }
+    }
+
+    const lines = [];
+    if (state.showLetter && !state.answered) lines.push(`Maker &amp; Era: <strong>${state.current.capital}</strong> · ${state.current.region}`);
+    if (state.showPct && !state.answered) {
+      const swatches = activeColors(state.current).map(([n, p, h]) =>
+        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${p}%</span>`
+      ).join('');
+      lines.push(`<div class="swatch-row">${swatches}</div>`);
+    }
+    if (state.hintPenaltyEnabled && state.usedHints.size > 0 && !state.answered) {
+      const penPct = Math.round(currentHintPenalty() * 100);
+      lines.push(`Hint penalty active: -${penPct}% round credit`);
+    }
+    if (lines.length) {
+      rev.innerHTML = lines.join('');
+      rev.classList.remove('hidden');
+    } else {
+      rev.classList.add('hidden');
+    }
+
+    if (state.answered) {
+      sc.classList.remove('hidden');
+      sc.classList.toggle('is-ok', Boolean(state.lastWasRight));
+      sc.classList.toggle('is-bad', !state.lastWasRight);
+
+      const verdict = document.getElementById('scVerdict');
+      const secStr = state.lastSolveMs ? ` · ${(state.lastSolveMs / 1000).toFixed(1)}s` : '';
+      const penNote = state.lastRoundPenalty > 0 ? ` (-${Math.round(state.lastRoundPenalty * 100)}% hint)` : '';
+      if (state.runEnded) {
+        verdict.textContent = state.gameMode === 'daily'
+          ? `Daily Complete · ${state.points} pts`
+          : `Run Over · ${state.points} pts`;
+      } else {
+        verdict.textContent = (state.lastWasRight ? `Correct${secStr}` : 'Missed') + penNote;
+      }
+      verdict.className = `scorecard-verdict ${state.lastWasRight ? 'ok' : 'bad'}`;
+
+      document.getElementById('btnNextFromCard').textContent = state.runEnded ? 'Play again →' : 'Next round →';
+      document.getElementById('scActionHint').textContent = state.runEnded ? 'Swipe ← / → or tap to restart' : 'Swipe ← / → or tap to continue';
+
+      document.getElementById('scCountryLine').innerHTML =
+        `<strong>${state.current.name}</strong> · ${state.current.capital} · <em>${state.current.languages}</em>`;
+
+      document.getElementById('scSwatches').innerHTML = activeColors(state.current).map(([n, p, h]) =>
+        `<span class="swatch"><span class="dot" style="background:${h}"></span>${n} ${p}%</span>`
+      ).join('');
+
+      document.getElementById('scPoints').textContent = `+${state.lastRoundPoints}`;
+      document.getElementById('scStreak').textContent = String(state.streak);
+      document.getElementById('scSolved').textContent = `${state.correctCount}/${state.attempts}`;
+      document.getElementById('scAcc').textContent = `${acc}%`;
+      document.getElementById('scGuessDetail').textContent =
+        state.lastGuessLabel ? `Guess: ${state.lastGuessLabel}` : `Round ${state.roundNum}`;
+    } else {
+      sc.classList.add('hidden');
+    }
+  }
+
+  function getFilteredAtlasList() {
+    const base = state.region === 'All' ? WORKS : WORKS.filter(f => f.region === state.region);
+    const q = norm(document.getElementById('atlasSearch').value);
+    const list = base.filter(f =>
+      !q ||
+      norm(f.name).includes(q) ||
+      norm(f.code).includes(q) ||
+      norm(f.capital).includes(q) ||
+      norm(f.currency).includes(q) ||
+      norm(f.languages).includes(q) ||
+      norm(f.officialColorNote).includes(q) ||
+      norm(f.region).includes(q) ||
+      f.colors.some(c => norm(c[3]).includes(q) || norm(c[2]).includes(q))
+    );
+    return list.length ? list : base;
+  }
+
+  function stepAtlasWork(delta) {
+    const list = getFilteredAtlasList();
+    const sel = document.getElementById('atlasSelect');
+    const curCode = sel.value || (state.current && state.current.code) || list[0].code;
+    const idx = Math.max(0, list.findIndex(f => f.code === curCode));
+    const nextIdx = (idx + delta + list.length) % list.length;
+    const nextWork = list[nextIdx];
+    playTone(delta > 0 ? 520 : 440, 45, 'sine', 0.035);
+    vibrate(10);
+    resetAtlasPreviewTransform();
+    renderAtlas(nextWork.code);
+  }
+
+  function renderAtlas(forcedCode = null) {
+    const list = getFilteredAtlasList();
+    const sel = document.getElementById('atlasSelect');
+    const currentCode = forcedCode || sel.value || state.current.code;
+    sel.innerHTML = list.map(f => `<option value="${f.code}" ${f.code === currentCode ? 'selected' : ''}>[${f.code}] ${f.name} — ${f.capital}</option>`).join('');
+    const chosen = list.find(f => f.code === sel.value) || list[0] || WORKS[0];
+
+    const hasMultiple = list.length > 1;
+    document.getElementById('btnAtlasPrev').disabled = !hasMultiple;
+    document.getElementById('btnAtlasNext').disabled = !hasMultiple;
+    document.getElementById('btnTriPrev').disabled = !hasMultiple;
+    document.getElementById('btnTriNext').disabled = !hasMultiple;
+
+    const compositeDataUrl = renderCompositeChartDataUrl(chosen);
+    document.getElementById('atlasCompositeImg').src = compositeDataUrl;
+    const dlLink = document.getElementById('atlasDownloadImg');
+    dlLink.href = compositeDataUrl;
+    dlLink.download = `${chosen.code.toLowerCase()}-colour-chart.png`;
+
+    document.getElementById('atlasInfo').innerHTML = `
+      <div><strong>${chosen.name}</strong> · ${chosen.region} · <em>Public Domain</em></div>
+      <div class="atlas-meta-grid">
+        <div class="atlas-meta-item">
+          <span class="atlas-meta-lbl">Artist / Sculptor / Maker &amp; Date</span>
+          <span class="atlas-meta-val">${chosen.capital}</span>
+        </div>
+        <div class="atlas-meta-item">
+          <span class="atlas-meta-lbl">Medium &amp; Material</span>
+          <span class="atlas-meta-val">${chosen.currency}</span>
+        </div>
+        <div class="atlas-meta-item">
+          <span class="atlas-meta-lbl">Museum / Collection</span>
+          <span class="atlas-meta-val">${chosen.languages}</span>
+        </div>
+      </div>
+      <div class="atlas-meta-item">
+        <span class="atlas-meta-lbl">Colour, Patina &amp; Material Notes</span>
+        <span class="atlas-desc-val">${chosen.officialColorNote}</span>
+      </div>
+    `;
+  }
+
+  function advanceNextRound() {
+    if (state.runEnded) resetRun(state.gameMode);
+    else startRound(null, true);
+  }
+
+  const scorecardEl = document.getElementById('scorecard');
+  let dragStartX = null, dragStartY = null, didSwipeAdvance = false;
+
+  scorecardEl.addEventListener('pointerdown', (e) => {
+    if (!state.answered || e.target.closest('button')) return;
+    dragStartX = e.clientX; dragStartY = e.clientY; didSwipeAdvance = false;
+  });
+
+  scorecardEl.addEventListener('pointermove', (e) => {
+    if (dragStartX === null || !state.answered) return;
+    const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+      const clamped = Math.max(-140, Math.min(140, dx));
+      scorecardEl.style.transform = `translateX(${clamped}px) rotate(${(clamped * 0.03).toFixed(1)}deg)`;
+      scorecardEl.style.opacity = String(Math.max(0.45, 1 - Math.abs(clamped) / 220));
+    }
+  });
+
+  function finishScorecardDrag(e) {
+    if (dragStartX === null) return;
+    const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+    dragStartX = null; dragStartY = null;
+    if (state.answered && Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      didSwipeAdvance = true;
+      advanceNextRound();
+    } else {
+      resetScorecardTransform();
+    }
+  }
+
+  scorecardEl.addEventListener('pointerup', finishScorecardDrag);
+  scorecardEl.addEventListener('pointercancel', resetScorecardTransform);
+
+  const atlasPreviewEl = document.getElementById('atlasPreview');
+  let atlasDragStartX = null, atlasDragStartY = null;
+
+  atlasPreviewEl.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, select, input, a')) return;
+    atlasDragStartX = e.clientX; atlasDragStartY = e.clientY;
+  });
+
+  atlasPreviewEl.addEventListener('pointermove', (e) => {
+    if (atlasDragStartX === null) return;
+    const dx = e.clientX - atlasDragStartX, dy = e.clientY - atlasDragStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+      const clamped = Math.max(-130, Math.min(130, dx));
+      atlasPreviewEl.style.transform = `translateX(${clamped}px) rotate(${(clamped * 0.025).toFixed(1)}deg)`;
+      atlasPreviewEl.style.opacity = String(Math.max(0.5, 1 - Math.abs(clamped) / 240));
+    }
+  });
+
+  function finishAtlasSwipe(e) {
+    if (atlasDragStartX === null) return;
+    const dx = e.clientX - atlasDragStartX, dy = e.clientY - atlasDragStartY;
+    atlasDragStartX = null; atlasDragStartY = null;
+    if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      stepAtlasWork(dx < 0 ? 1 : -1);
+    } else {
+      resetAtlasPreviewTransform();
+    }
+  }
+
+  atlasPreviewEl.addEventListener('pointerup', finishAtlasSwipe);
+  atlasPreviewEl.addEventListener('pointercancel', resetAtlasPreviewTransform);
+
+  document.getElementById('btnSettings').addEventListener('click', () => {
+    const drawer = document.getElementById('settingsDrawer');
+    const expanded = drawer.classList.toggle('hidden') === false;
+    document.getElementById('btnSettings').setAttribute('aria-expanded', String(expanded));
+  });
+
+  document.getElementById('btnNewRound').addEventListener('click', () => resetRun(state.gameMode));
+  document.getElementById('btnBottomBack').addEventListener('click', handleBottomBack);
+  document.getElementById('btnBottomNext').addEventListener('click', handleBottomNext);
+  document.getElementById('btnNextFromCard').addEventListener('click', (e) => { e.stopPropagation(); advanceNextRound(); });
+  document.getElementById('btnOpenAtlasFromCard').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.current) showAtlasView(state.current.code, true);
+  });
+  document.getElementById('btnAtlasPrev').addEventListener('click', () => stepAtlasWork(-1));
+  document.getElementById('btnAtlasNext').addEventListener('click', () => stepAtlasWork(1));
+  document.getElementById('btnTriPrev').addEventListener('click', () => stepAtlasWork(-1));
+  document.getElementById('btnTriNext').addEventListener('click', () => stepAtlasWork(1));
+  document.getElementById('btnBackToRound').addEventListener('click', () => showPlayView());
+
+  scorecardEl.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    if (didSwipeAdvance) { didSwipeAdvance = false; return; }
+    if (state.answered) advanceNextRound();
+  });
+  scorecardEl.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && state.answered) { e.preventDefault(); advanceNextRound(); }
+  });
+
+  document.getElementById('btnPrevRound').addEventListener('click', () => {
+    if (state.history.length && !state.runEnded) {
+      state.roundNum = Math.max(1, state.roundNum - 1);
+      startRound(state.history.pop(), false);
+    }
+  });
+
+  document.getElementById('btnShare').addEventListener('click', handleShareClick);
+  document.getElementById('btnCloseShare').addEventListener('click', () => document.getElementById('shareSheet').classList.add('hidden'));
+  document.getElementById('btnCopyShareText').addEventListener('click', async () => {
+    const ta = document.getElementById('shareTextarea');
+    const ok = await copyToClipboard(ta.value);
+    const pill = document.getElementById('rankPill');
+    pill.textContent = ok ? 'Copied to clipboard!' : 'Select text to copy';
+    setTimeout(() => render(), 1500);
+  });
+
+  document.getElementById('tabPlay').addEventListener('click', () => showPlayView());
+  document.getElementById('tabAtlas').addEventListener('click', () => showAtlasView(null, false));
+
+  document.getElementById('gameClassic').addEventListener('click', () => resetRun('classic'));
+  document.getElementById('gameBlitz').addEventListener('click', () => resetRun('blitz'));
+  document.getElementById('gameSudden').addEventListener('click', () => resetRun('sudden'));
+  document.getElementById('gameDaily').addEventListener('click', () => resetRun('daily'));
+
+  document.getElementById('modeMc').addEventListener('click', () => { state.inputMode = 'mc'; render(); });
+  document.getElementById('modeType').addEventListener('click', () => { state.inputMode = 'type'; render(); });
+
+  document.getElementById('btnCheckType').addEventListener('click', () => {
+    const raw = document.getElementById('typeInput').value.trim();
+    if (!norm(raw)) return;
+    answerRound(isGuessMatch(raw, state.current), raw);
+  });
+
+  document.getElementById('typeInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCheckType').click(); }
+  });
+
+  document.getElementById('hint5050').addEventListener('click', () => useHint('5050'));
+  document.getElementById('hintPct').addEventListener('click', () => useHint('pct'));
+  document.getElementById('hintLetter').addEventListener('click', () => useHint('letter'));
+
+  document.getElementById('regionSelect').addEventListener('change', (e) => {
+    state.region = e.target.value;
+    if (state.gameMode !== 'daily') resetRun(state.gameMode);
+    else render();
+    if (!document.getElementById('atlasView').classList.contains('hidden')) renderAtlas();
+  });
+  document.getElementById('packSelect').addEventListener('change', (e) => {
+    state.pack = e.target.value;
+    if (state.gameMode !== 'daily') resetRun(state.gameMode);
+    else render();
+  });
+  document.getElementById('themeSelect').addEventListener('change', (e) => { state.theme = e.target.value; render(); });
+  document.getElementById('chkAliasAssist').addEventListener('change', (e) => { state.aliasAssistEnabled = e.target.checked; });
+  document.getElementById('chkSoundHaptics').addEventListener('change', (e) => { state.soundHapticsEnabled = e.target.checked; });
+  document.getElementById('chkColorblind').addEventListener('change', (e) => { state.colorblind = e.target.checked; render(); });
+  document.getElementById('chkMicro').addEventListener('change', (e) => { state.microSlices = e.target.checked; render(); });
+  document.getElementById('chkHintPenalty').addEventListener('change', (e) => { state.hintPenaltyEnabled = e.target.checked; render(); });
+
+  document.getElementById('atlasSearch').addEventListener('input', () => renderAtlas());
+  document.getElementById('atlasSelect').addEventListener('change', () => renderAtlas());
+
+  evaluateBadges();
+  resetRun('classic');
+})();
+</script>
+</body>
+</html>
