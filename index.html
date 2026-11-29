@@ -459,8 +459,32 @@
     color: var(--muted);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
+    width: 100%;
+  }
+
+  .fallback-plate {
+    width: 100%;
+    max-width: 240px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: flex;
+    height: 42px;
+  }
+
+  .fallback-plate-seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.56rem;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .atlas-composite-card {
@@ -729,9 +753,10 @@
         <div class="atlas-compare-grid">
           <div class="atlas-media-card">
             <div class="atlas-artwork-frame">
-              <img id="atlasArtworkImg" class="atlas-artwork-img" alt="Public-domain artwork reference image">
+              <img id="atlasArtworkImg" class="atlas-artwork-img" alt="Public-domain artwork reference image" referrerpolicy="no-referrer">
               <div id="atlasArtworkFallback" class="atlas-artwork-fallback hidden">
                 <div id="atlasFallbackText">Reference image unavailable offline.</div>
+                <div id="atlasFallbackPlate" class="fallback-plate" aria-hidden="true"></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
                   <a id="atlasOpenSourceLink" class="btn" target="_blank" rel="noopener noreferrer">Open image</a>
                   <a id="atlasSearchLink" class="btn" target="_blank" rel="noopener noreferrer">Commons search</a>
@@ -740,6 +765,7 @@
             </div>
             <div class="atlas-composite-bar">
               <span id="atlasImageCaption" class="atlas-pie-label">Reference Picture</span>
+              <a id="atlasDirectFileLink" class="btn" target="_blank" rel="noopener noreferrer">Commons File</a>
             </div>
           </div>
 
@@ -762,6 +788,9 @@
 (() => {
   'use strict';
 
+  /**
+   * Six core art-historical & sculptural categories, each populated with 100 public-domain works (600 total).
+   */
   const CATEGORIES = [
     'Sculpture & Relief',
     'Renaissance & Baroque',
@@ -771,74 +800,93 @@
     'East Asian & Decorative'
   ];
 
+  /**
+   * Builds approved Wikimedia Commons Special:FilePath URLs with explicit width parameters
+   * so requests never hit disallowed `/400px-` or `/480px-` thumbnail paths (`https://w.wiki/GHai`).
+   */
+  function buildCommonsFilePathUrl(fileName, width = 640) {
+    if (!fileName) return '';
+    const cleaned = String(fileName).replace(/^File:/i, '').trim();
+    return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(cleaned)}?width=${width}`;
+  }
+
+  /**
+   * Builds a clean Wikimedia Commons File description page URL for "Open image" / "Commons File".
+   */
+  function buildCommonsFilePageUrl(fileName) {
+    if (!fileName) return 'https://commons.wikimedia.org/wiki/Main_Page';
+    const cleaned = String(fileName).replace(/^File:/i, '').trim();
+    return `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(cleaned)}`;
+  }
+
   // Anchor works include high-precision micro-HEX slices (down to 0.001% of total)
-  // Entry shape: [id, name, category, makerAndDate, medium, collection, paletteNote, [[shortLbl, pct, hex, shadeName], ...], tag, commonsThumbPath]
+  // Entry shape: [id, name, category, makerAndDate, medium, collection, paletteNote, [[shortLbl, pct, hex, shadeName], ...], tag, commonsFileName]
   const ANCHORS = [
-    ['SC001','David of Michelangelo','Sculpture & Relief','Michelangelo Buonarroti (1501–1504)','Carrara marble','Galleria dell’Accademia, Florence','Veined white Carrara marble highlights with cool stone shadow troughs, warm patina, and a 0.001% dark mineral fleck.',[['Carrara White',53.999,'#E6E2D8','Carrara Marble Highlight'],['Stone Shadow',28,'#9E9A90','Cool Marble Relief Shade'],['Warm Patina',12,'#BFB39E','Aged Stone Patina'],['Crevice Slate',6,'#6E6B64','Deep Chisel Crevice'],['Mineral Fleck',0.001,'#2B2926','Micro Marble Veining Flecks']],'nocturne','8/80/%27David%27_by_Michelangelo_Fir_JBU002.jpg/400px-%27David%27_by_Michelangelo_Fir_JBU002.jpg'],
-    ['SC002','Winged Victory of Samothrace','Sculpture & Relief','Hellenistic Greek sculptor (c. 190 BCE)','Parian marble on grey marble prow','Louvre, Paris','Luminous Parian marble drapery over grey ship prow stone with a 0.001% dark seam pinpoint.',[['Parian Marble',55.999,'#E3DFD3','Parian White Marble'],['Drapery Shade',24,'#A39E92','Folded Chiton Shadow'],['Prow Slate',14,'#5B6066','Grey Marble Ship Prow'],['Base Shadow',6,'#383B40','Recessed Plinth Shadow'],['Seam Pinpoint',0.001,'#1F2226','Micro Stone Joint Accent']],'nocturne','d/d0/Nike_of_Samothrace_Louvre_IM2008.jpg/400px-Nike_of_Samothrace_Louvre_IM2008.jpg'],
-    ['SC003','The Thinker','Sculpture & Relief','Auguste Rodin (cast c. 1902–1904)','Cast bronze','Musée Rodin, Paris','Rich dark-brown and olive-verdigris bronze patina with a 0.001% bright burnished highlight.',[['Bronze Umber',45.999,'#3B2F24','Dark Cast Bronze'],['Verdigris Olive',26,'#4E5D46','Oxidized Patina Green'],['Warm Highlight',18,'#7D6242','Burnished Bronze Ridge'],['Deep Patina',10,'#1F1B17','Recessed Bronze Shadow'],['Burnish Spark',0.001,'#D9B678','Micro High-Point Glint']],'nocturne','5/52/The_Thinker%2C_Musee_Rodin.jpg/400px-The_Thinker%2C_Musee_Rodin.jpg'],
-    ['SC004','Venus de Milo','Sculpture & Relief','Alexandros of Antioch (c. 130–100 BCE)','Parian marble','Louvre, Paris','Warm ivory-cream marble tone with soft ash-grey drapery folds and a 0.001% warm ochre speck.',[['Ivory Marble',51.999,'#DFD9CC','Warm Parian Surface'],['Drapery Grey',30,'#A6A196','Himation Fold Shadow'],['Warm Seam',12,'#C4B8A2','Aged Stone Tint'],['Hollow Shade',6,'#736E65','Deep Fold Tone'],['Ochre Speck',0.001,'#8C6D46','Micro Mineral Specks']],'nocturne','3/33/Venus_de_Milo_-_Louvre_MJ1278.jpg/400px-Venus_de_Milo_-_Louvre_MJ1278.jpg'],
-    ['SC005','Bust of Nefertiti','Sculpture & Relief','Workshop of Thutmose (c. 1345 BCE)','Painted limestone and stucco','Neues Museum, Berlin','Egyptian blue crown band, turquoise-slate inlays, warm ochre skin, and a 0.001% gold-ochre line.',[['Limestone Cream',41.999,'#DFD2B8','Stucco & Limestone'],['Ochre Flesh',28,'#B87A4B','Reddish-Brown Ochre'],['Egyptian Blue',18,'#2B6CB0','Frit Egyptian Blue'],['Crown Slate',12,'#364152','Dark Crown Relief'],['Gold Line',0.001,'#E2B13C','Micro Pigmented Edge']],'primary','1/1e/Nefertiti_bust_-_bonn_2009.jpg/400px-Nefertiti_bust_-_bonn_2009.jpg'],
-    ['SC006','Terracotta Army General','Sculpture & Relief','Qin Dynasty imperial workshops (c. 210 BCE)','Painted earthenware terracotta','Emperor Qinshihuang’s Mausoleum Site, Xi’an','Earthy terracotta clay tones with cinnabar, green, lacquer, and a 0.001% vermilion pigment fleck.',[['Terracotta Clay',57.999,'#9E6344','Fired Loess Terracotta'],['Clay Shadow',24,'#6E432E','Recessed Clay Tone'],['Cinnabar Trace',10,'#A83B2B','Oxidized Cinnabar Red'],['Lacquer Black',8,'#2B2623','Charcoal Lacquer Residue'],['Pigment Fleck',0.001,'#D94A2A','Micro Polychrome Trace']],'nocturne','7/76/Terracotta_Army_view_of_pit1.jpg/480px-Terracotta_Army_view_of_pit1.jpg'],
-    ['SC007','Apollo and Daphne','Sculpture & Relief','Gian Lorenzo Bernini (1622–1625)','Carrara marble','Galleria Borghese, Rome','Bright carved marble foliage and limbs with soft grey-beige undercutting.',[['Carved White',58,'#E8E4DA','Polished Carrara Marble'],['Undercut Grey',26,'#A8A398','Deep Undercut Shadow'],['Warm Stone',16,'#C7BFA9','Warm Marble Tone']],'nocturne','0/0c/Apollo_and_Daphne_Borghese.jpg/400px-Apollo_and_Daphne_Borghese.jpg'],
-    ['SC008','Laocoön and His Sons','Sculpture & Relief','Agesander, Athenodoros & Polydorus (1st c. CE)','Marble','Vatican Museums, Vatican City','High-relief marble musculature with dense grey shadow pockets and warm stone surfaces.',[['Marble Surface',52,'#DFDBD0','Sculpted Marble'],['Shadow Pocket',30,'#8F8A80','Deep Relief Shadow'],['Warm Stone',18,'#BDB4A2','Aged Marble Tint']],'nocturne','6/63/Laocoon_and_his_sons_group.jpg/400px-Laocoon_and_his_sons_group.jpg'],
-    ['SC009','Gates of Paradise (East Doors)','Sculpture & Relief','Lorenzo Ghiberti (1425–1452)','Gilded bronze','Museo dell’Opera del Duomo, Florence','Gleaming gold-leaf bronze panels set against dark oxidized bronze borders.',[['Gilded Gold',52,'#D4A437','Fire-Gilded Bronze'],['Dark Bronze',30,'#382D1E','Oxidized Bronze Ground'],['Warm Ochre',12,'#A67C2E','Burnished Gold Relief'],['Patina Umber',6,'#211B14','Deep Relief Shadow']],'primary','3/3c/Ghiberti_Gates_of_Paradise.jpg/400px-Ghiberti_Gates_of_Paradise.jpg'],
-    ['SC010','Bird in Space','Sculpture & Relief','Constantin Brâncuși (1923–1928)','Polished bronze','Philadelphia Museum of Art','Mirror-bright golden-brass/bronze reflections with dark bronze base and subtle slate reflections.',[['Mirror Bronze',54,'#C9A45C','Polished Bronze Sheen'],['Warm Brass',24,'#A8823E','Golden Metal Tone'],['Dark Base',14,'#2E2820','Bronze Plinth'],['Slate Reflection',8,'#6E6B62','Reflected Room Tone']],'primary','6/62/Bird_in_Space_Brancusi.jpg/400px-Bird_in_Space_Brancusi.jpg'],
+    ['SC001','David of Michelangelo','Sculpture & Relief','Michelangelo Buonarroti (1501–1504)','Carrara marble','Galleria dell’Accademia, Florence','Veined white Carrara marble highlights with cool stone shadow troughs, warm patina, and a 0.001% dark mineral fleck.',[['Carrara White',53.999,'#E6E2D8','Carrara Marble Highlight'],['Stone Shadow',28,'#9E9A90','Cool Marble Relief Shade'],['Warm Patina',12,'#BFB39E','Aged Stone Patina'],['Crevice Slate',6,'#6E6B64','Deep Chisel Crevice'],['Mineral Fleck',0.001,'#2B2926','Micro Marble Veining Flecks']],'nocturne',"'David' by Michelangelo Fir JBU002.jpg"],
+    ['SC002','Winged Victory of Samothrace','Sculpture & Relief','Hellenistic Greek sculptor (c. 190 BCE)','Parian marble on grey marble prow','Louvre, Paris','Luminous Parian marble drapery over grey ship prow stone with a 0.001% dark seam pinpoint.',[['Parian Marble',55.999,'#E3DFD3','Parian White Marble'],['Drapery Shade',24,'#A39E92','Folded Chiton Shadow'],['Prow Slate',14,'#5B6066','Grey Marble Ship Prow'],['Base Shadow',6,'#383B40','Recessed Plinth Shadow'],['Seam Pinpoint',0.001,'#1F2226','Micro Stone Joint Accent']],'nocturne','Nike of Samothrace Louvre IM2008.jpg'],
+    ['SC003','The Thinker','Sculpture & Relief','Auguste Rodin (cast c. 1902–1904)','Cast bronze','Musée Rodin, Paris','Rich dark-brown and olive-verdigris bronze patina with a 0.001% bright burnished highlight.',[['Bronze Umber',45.999,'#3B2F24','Dark Cast Bronze'],['Verdigris Olive',26,'#4E5D46','Oxidized Patina Green'],['Warm Highlight',18,'#7D6242','Burnished Bronze Ridge'],['Deep Patina',10,'#1F1B17','Recessed Bronze Shadow'],['Burnish Spark',0.001,'#D9B678','Micro High-Point Glint']],'nocturne','The Thinker, Musee Rodin.jpg'],
+    ['SC004','Venus de Milo','Sculpture & Relief','Alexandros of Antioch (c. 130–100 BCE)','Parian marble','Louvre, Paris','Warm ivory-cream marble tone with soft ash-grey drapery folds and a 0.001% warm ochre speck.',[['Ivory Marble',51.999,'#DFD9CC','Warm Parian Surface'],['Drapery Grey',30,'#A6A196','Himation Fold Shadow'],['Warm Seam',12,'#C4B8A2','Aged Stone Tint'],['Hollow Shade',6,'#736E65','Deep Fold Tone'],['Ochre Speck',0.001,'#8C6D46','Micro Mineral Specks']],'nocturne','Venus de Milo - Louvre MJ1278.jpg'],
+    ['SC005','Bust of Nefertiti','Sculpture & Relief','Workshop of Thutmose (c. 1345 BCE)','Painted limestone and stucco','Neues Museum, Berlin','Egyptian blue crown band, turquoise-slate inlays, warm ochre skin, and a 0.001% gold-ochre line.',[['Limestone Cream',41.999,'#DFD2B8','Stucco & Limestone'],['Ochre Flesh',28,'#B87A4B','Reddish-Brown Ochre'],['Egyptian Blue',18,'#2B6CB0','Frit Egyptian Blue'],['Crown Slate',12,'#364152','Dark Crown Relief'],['Gold Line',0.001,'#E2B13C','Micro Pigmented Edge']],'primary','Nefertiti bust - bonn 2009.jpg'],
+    ['SC006','Terracotta Army General','Sculpture & Relief','Qin Dynasty imperial workshops (c. 210 BCE)','Painted earthenware terracotta','Emperor Qinshihuang’s Mausoleum Site, Xi’an','Earthy terracotta clay tones with cinnabar, green, lacquer, and a 0.001% vermilion pigment fleck.',[['Terracotta Clay',57.999,'#9E6344','Fired Loess Terracotta'],['Clay Shadow',24,'#6E432E','Recessed Clay Tone'],['Cinnabar Trace',10,'#A83B2B','Oxidized Cinnabar Red'],['Lacquer Black',8,'#2B2623','Charcoal Lacquer Residue'],['Pigment Fleck',0.001,'#D94A2A','Micro Polychrome Trace']],'nocturne','Terracotta Army view of pit1.jpg'],
+    ['SC007','Apollo and Daphne','Sculpture & Relief','Gian Lorenzo Bernini (1622–1625)','Carrara marble','Galleria Borghese, Rome','Bright carved marble foliage and limbs with soft grey-beige undercutting.',[['Carved White',58,'#E8E4DA','Polished Carrara Marble'],['Undercut Grey',26,'#A8A398','Deep Undercut Shadow'],['Warm Stone',16,'#C7BFA9','Warm Marble Tone']],'nocturne','Apollo and Daphne Borghese.jpg'],
+    ['SC008','Laocoön and His Sons','Sculpture & Relief','Agesander, Athenodoros & Polydorus (1st c. CE)','Marble','Vatican Museums, Vatican City','High-relief marble musculature with dense grey shadow pockets and warm stone surfaces.',[['Marble Surface',52,'#DFDBD0','Sculpted Marble'],['Shadow Pocket',30,'#8F8A80','Deep Relief Shadow'],['Warm Stone',18,'#BDB4A2','Aged Marble Tint']],'nocturne','Laocoon and his sons group.jpg'],
+    ['SC009','Gates of Paradise (East Doors)','Sculpture & Relief','Lorenzo Ghiberti (1425–1452)','Gilded bronze','Museo dell’Opera del Duomo, Florence','Gleaming gold-leaf bronze panels set against dark oxidized bronze borders.',[['Gilded Gold',52,'#D4A437','Fire-Gilded Bronze'],['Dark Bronze',30,'#382D1E','Oxidized Bronze Ground'],['Warm Ochre',12,'#A67C2E','Burnished Gold Relief'],['Patina Umber',6,'#211B14','Deep Relief Shadow']],'primary','Ghiberti Gates of Paradise.jpg'],
+    ['SC010','Bird in Space','Sculpture & Relief','Constantin Brâncuși (1923–1928)','Polished bronze','Philadelphia Museum of Art','Mirror-bright golden-brass/bronze reflections with dark bronze base and subtle slate reflections.',[['Mirror Bronze',54,'#C9A45C','Polished Bronze Sheen'],['Warm Brass',24,'#A8823E','Golden Metal Tone'],['Dark Base',14,'#2E2820','Bronze Plinth'],['Slate Reflection',8,'#6E6B62','Reflected Room Tone']],'primary','Bird in Space Brancusi.jpg'],
 
-    ['RB001','Mona Lisa','Renaissance & Baroque','Leonardo da Vinci (c. 1503–1506)','Oil on poplar panel','Louvre, Paris','Sfumato earth glazes, olive-ochre flesh, umber drapery, and a 0.001% warm lake highlight.',[['Umber Shadow',43.999,'#3B2D1F','Burnt Umber Glaze'],['Olive Ochre',26,'#7D6B44','Sfumato Olive Ochre'],['Warm Flesh',16,'#C69868','Yellow Ochre Flesh'],['Misty Teal',14,'#5F736B','Atmospheric Verdigris'],['Lake Glint',0.001,'#C45B45','Micro Madder Lip Glaze']],'nocturne','e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/400px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg'],
-    ['RB002','Girl with a Pearl Earring','Renaissance & Baroque','Johannes Vermeer (c. 1665)','Oil on canvas','Mauritshuis, The Hague','Pitch-black ground isolating natural ultramarine turban, yellow-ochre jacket, and 0.001% pearl gleam.',[['Pitch Black',47.999,'#111111','Ivory & Bone Black'],['Ochre Gold',22,'#B78A38','Yellow Ochre Jacket'],['Ultramarine',15,'#25548A','Natural Ultramarine'],['Porcelain',15,'#E6C7A8','Lead White & Vermilion'],['Pearl Gleam',0.001,'#FFFDF7','Micro Pearl Specular']],'nocturne','0/0f/1665_Girl_with_a_Pearl_Earring.jpg/400px-1665_Girl_with_a_Pearl_Earring.jpg'],
-    ['RB003','The Birth of Venus','Renaissance & Baroque','Sandro Botticelli (c. 1485)','Tempera on canvas','Uffizi Gallery, Florence','Celadon sea-sky, alabaster flesh, rose-pink cloak, ochre hair, and a 4% laurel green accent.',[['Celadon Sky',42,'#A9C3B6','Verdigris & Lead White'],['Warm Sand',26,'#D4B68A','Yellow Ochre & Shell'],['Alabaster',18,'#E9D6BE','Egg Tempera Flesh'],['Rose Cloak',10,'#C96E68','Madder Lake Rose'],['Laurel Green',4,'#3E5238','Dark Terre Verte']],'micro','0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/480px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg'],
-    ['RB004','The Night Watch','Renaissance & Baroque','Rembrandt van Rijn (1642)','Oil on canvas','Rijksmuseum, Amsterdam','Tenebrist dark-umber shadows illuminated by crimson sash and lemon-gold buff coat.',[['Tenebrist Umber',60,'#231B14','Bitumen & Bone Black'],['Warm Bronze',20,'#6A4B2B','Raw Sienna Halftone'],['Buff Gold',12,'#D4AF5A','Lead-Tin Yellow Coat'],['Crimson Sash',8,'#B22A22','Vermilion & Lake Red']],'nocturne','5/5a/The_Night_Watch_-_HD.jpg/480px-The_Night_Watch_-_HD.jpg'],
-    ['RB005','The Last Supper','Renaissance & Baroque','Leonardo da Vinci (c. 1495–1498)','Tempera and oil on gesso','Santa Maria delle Grazie, Milan','Architectural plaster, white tablecloth, and ultramarine and crimson apostles’ robes.',[['Plaster Ochre',40,'#8D775C','Aged Fresco Plaster'],['Table White',22,'#DDD6C8','Lead White Linen'],['Apostle Blue',20,'#3A5678','Azurite & Ultramarine'],['Crimson Robe',18,'#8F3B36','Red Lake & Vermilion']],'primary','4/48/The_Last_Supper_-_Leonardo_Da_Vinci_-_High_Resolution_32x16.jpg/480px-The_Last_Supper_-_Leonardo_Da_Vinci_-_High_Resolution_32x16.jpg'],
-    ['RB006','The Creation of Adam','Renaissance & Baroque','Michelangelo (c. 1512)','Fresco','Sistine Chapel, Vatican City','Travertine ceiling plaster framing Adam’s earth-toned hill and God’s plum-violet mantle.',[['Fresco Plaster',48,'#D8C3A5','Lime Plaster Ground'],['Plum Mantle',20,'#7B4A58','Morellone Violet-Red'],['Earth Green',16,'#5D6B4E','Terre Verte Hillside'],['Warm Flesh',16,'#C6936B','Red & Yellow Ochre']],'nocturne','5/5b/Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg/480px-Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg'],
-    ['RB007','The Arnolfini Portrait','Renaissance & Baroque','Jan van Eyck (1434)','Oil on oak panel','National Gallery, London','Copper-resinate green bridal gown contrasting with crimson bed canopy, dark velvet tabard, and oak floor.',[['Dark Velvet',36,'#231A17','Lampblack & Umber Cloak'],['Copper Green',28,'#2E6B3E','Copper Resinate Gown'],['Crimson Bed',20,'#9E2422','Madder & Vermilion'],['Oak & Brass',16,'#9B7348','Raw Sienna Floor']],'nocturne','3/33/Van_Eyck_-_Arnolfini_Portrait.jpg/400px-Van_Eyck_-_Arnolfini_Portrait.jpg'],
-    ['RB008','Las Meninas','Renaissance & Baroque','Diego Velázquez (1656)','Oil on canvas','Museo del Prado, Madrid','Cool silver-grey studio air, dark Habsburg court attire, and sunlit ivory-silk Infanta skirt.',[['Studio Shadow',48,'#2C2621','Umber & Charcoal Interior'],['Silver Grey',24,'#7E7B73','Lead White & Black Air'],['Silk Ivory',18,'#D9CEB8','Infanta Satin Highlights'],['Crimson Cross',10,'#9B352D','Vermilion & Rose Accents']],'nocturne','3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg/480px-Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg'],
-    ['RB009','The School of Athens','Renaissance & Baroque','Raphael (1509–1511)','Fresco','Apostolic Palace, Vatican City','Coffer-vaulted travertine architecture framing rose-crimson mantle, cerulean cloak, and marble steps.',[['Travertine',44,'#C9B496','Lime Plaster & Ochre'],['Marble Shadow',22,'#7A6855','Umber Architectural Depth'],['Rose Crimson',18,'#B84A44','Red Lake & Vermilion'],['Cerulean Blue',16,'#46739E','Azurite & Smalt Blue']],'primary','4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/480px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg'],
-    ['RB010','The Milkmaid','Renaissance & Baroque','Johannes Vermeer (c. 1658)','Oil on canvas','Rijksmuseum, Amsterdam','Sunlit whitewashed plaster wall highlighting yellow-ochre bodice, ultramarine apron, and earthenware.',[['Plaster Wall',42,'#CFC9B8','Lead White & Chalk'],['Ochre Bodice',22,'#C99A32','Lead-Tin & Yellow Ochre'],['Ultramarine Apron',18,'#264B7D','Natural Ultramarine'],['Bread & Table',18,'#7D5434','Burnt Sienna & Umber']],'primary','2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg/400px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg'],
+    ['RB001','Mona Lisa','Renaissance & Baroque','Leonardo da Vinci (c. 1503–1506)','Oil on poplar panel','Louvre, Paris','Sfumato earth glazes, olive-ochre flesh, umber drapery, and a 0.001% warm lake highlight.',[['Umber Shadow',43.999,'#3B2D1F','Burnt Umber Glaze'],['Olive Ochre',26,'#7D6B44','Sfumato Olive Ochre'],['Warm Flesh',16,'#C69868','Yellow Ochre Flesh'],['Misty Teal',14,'#5F736B','Atmospheric Verdigris'],['Lake Glint',0.001,'#C45B45','Micro Madder Lip Glaze']],'nocturne','Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg'],
+    ['RB002','Girl with a Pearl Earring','Renaissance & Baroque','Johannes Vermeer (c. 1665)','Oil on canvas','Mauritshuis, The Hague','Pitch-black ground isolating natural ultramarine turban, yellow-ochre jacket, and 0.001% pearl gleam.',[['Pitch Black',47.999,'#111111','Ivory & Bone Black'],['Ochre Gold',22,'#B78A38','Yellow Ochre Jacket'],['Ultramarine',15,'#25548A','Natural Ultramarine'],['Porcelain',15,'#E6C7A8','Lead White & Vermilion'],['Pearl Gleam',0.001,'#FFFDF7','Micro Pearl Specular']],'nocturne','1665 Girl with a Pearl Earring.jpg'],
+    ['RB003','The Birth of Venus','Renaissance & Baroque','Sandro Botticelli (c. 1485)','Tempera on canvas','Uffizi Gallery, Florence','Celadon sea-sky, alabaster flesh, rose-pink cloak, ochre hair, and a 4% laurel green accent.',[['Celadon Sky',42,'#A9C3B6','Verdigris & Lead White'],['Warm Sand',26,'#D4B68A','Yellow Ochre & Shell'],['Alabaster',18,'#E9D6BE','Egg Tempera Flesh'],['Rose Cloak',10,'#C96E68','Madder Lake Rose'],['Laurel Green',4,'#3E5238','Dark Terre Verte']],'micro','Sandro Botticelli - La nascita di Venere - Google Art Project - edited.jpg'],
+    ['RB004','The Night Watch','Renaissance & Baroque','Rembrandt van Rijn (1642)','Oil on canvas','Rijksmuseum, Amsterdam','Tenebrist dark-umber shadows illuminated by crimson sash and lemon-gold buff coat.',[['Tenebrist Umber',60,'#231B14','Bitumen & Bone Black'],['Warm Bronze',20,'#6A4B2B','Raw Sienna Halftone'],['Buff Gold',12,'#D4AF5A','Lead-Tin Yellow Coat'],['Crimson Sash',8,'#B22A22','Vermilion & Lake Red']],'nocturne','The Night Watch - HD.jpg'],
+    ['RB005','The Last Supper','Renaissance & Baroque','Leonardo da Vinci (c. 1495–1498)','Tempera and oil on gesso','Santa Maria delle Grazie, Milan','Architectural plaster, white tablecloth, and ultramarine and crimson apostles’ robes.',[['Plaster Ochre',40,'#8D775C','Aged Fresco Plaster'],['Table White',22,'#DDD6C8','Lead White Linen'],['Apostle Blue',20,'#3A5678','Azurite & Ultramarine'],['Crimson Robe',18,'#8F3B36','Red Lake & Vermilion']],'primary','The Last Supper - Leonardo Da Vinci - High Resolution 32x16.jpg'],
+    ['RB006','The Creation of Adam','Renaissance & Baroque','Michelangelo (c. 1512)','Fresco','Sistine Chapel, Vatican City','Travertine ceiling plaster framing Adam’s earth-toned hill and God’s plum-violet mantle.',[['Fresco Plaster',48,'#D8C3A5','Lime Plaster Ground'],['Plum Mantle',20,'#7B4A58','Morellone Violet-Red'],['Earth Green',16,'#5D6B4E','Terre Verte Hillside'],['Warm Flesh',16,'#C6936B','Red & Yellow Ochre']],'nocturne','Michelangelo - Creation of Adam (cropped).jpg'],
+    ['RB007','The Arnolfini Portrait','Renaissance & Baroque','Jan van Eyck (1434)','Oil on oak panel','National Gallery, London','Copper-resinate green bridal gown contrasting with crimson bed canopy, dark velvet tabard, and oak floor.',[['Dark Velvet',36,'#231A17','Lampblack & Umber Cloak'],['Copper Green',28,'#2E6B3E','Copper Resinate Gown'],['Crimson Bed',20,'#9E2422','Madder & Vermilion'],['Oak & Brass',16,'#9B7348','Raw Sienna Floor']],'nocturne','Van Eyck - Arnolfini Portrait.jpg'],
+    ['RB008','Las Meninas','Renaissance & Baroque','Diego Velázquez (1656)','Oil on canvas','Museo del Prado, Madrid','Cool silver-grey studio air, dark Habsburg court attire, and sunlit ivory-silk Infanta skirt.',[['Studio Shadow',48,'#2C2621','Umber & Charcoal Interior'],['Silver Grey',24,'#7E7B73','Lead White & Black Air'],['Silk Ivory',18,'#D9CEB8','Infanta Satin Highlights'],['Crimson Cross',10,'#9B352D','Vermilion & Rose Accents']],'nocturne','Las Meninas, by Diego Velázquez, from Prado in Google Earth.jpg'],
+    ['RB009','The School of Athens','Renaissance & Baroque','Raphael (1509–1511)','Fresco','Apostolic Palace, Vatican City','Coffer-vaulted travertine architecture framing rose-crimson mantle, cerulean cloak, and marble steps.',[['Travertine',44,'#C9B496','Lime Plaster & Ochre'],['Marble Shadow',22,'#7A6855','Umber Architectural Depth'],['Rose Crimson',18,'#B84A44','Red Lake & Vermilion'],['Cerulean Blue',16,'#46739E','Azurite & Smalt Blue']],'primary','"The School of Athens" by Raffaello Sanzio da Urbino.jpg'],
+    ['RB010','The Milkmaid','Renaissance & Baroque','Johannes Vermeer (c. 1658)','Oil on canvas','Rijksmuseum, Amsterdam','Sunlit whitewashed plaster wall highlighting yellow-ochre bodice, ultramarine apron, and earthenware.',[['Plaster Wall',42,'#CFC9B8','Lead White & Chalk'],['Ochre Bodice',22,'#C99A32','Lead-Tin & Yellow Ochre'],['Ultramarine Apron',18,'#264B7D','Natural Ultramarine'],['Bread & Table',18,'#7D5434','Burnt Sienna & Umber']],'primary','Johannes Vermeer - Het melkmeisje - Google Art Project.jpg'],
 
-    ['RR001','Liberty Leading the People','Romanticism & Realism','Eugène Delacroix (1830)','Oil on canvas','Louvre, Paris','Gunpowder smoke-ochre clouds pierced by Tricolore blue, white, and red and golden-ochre gown.',[['Smoke Ochre',44,'#6E5C47','Gunpowder & Raw Umber'],['Shadow Black',24,'#1E1B18','Ivory Black Coats'],['Golden Gown',16,'#C79A4B','Yellow Ochre Dress'],['Tricolore Red',9,'#B82925','Vermilion Banner'],['Tricolore Blue',7,'#27497D','Prussian Blue Banner']],'primary','5/5d/Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg/480px-Eug%C3%A8ne_Delacroix_-_Le_28_Juillet._La_Libert%C3%A9_guidant_le_peuple.jpg'],
-    ['RR002','Wanderer above the Sea of Fog','Romanticism & Realism','Caspar David Friedrich (c. 1818)','Oil on canvas','Kunsthalle Hamburg','Misty slate-blue mountain peaks emerging from pearl-white fog beneath a dark frock coat.',[['Fog Pearl',44,'#CFD5D6','Lead White & Slate Mist'],['Mountain Blue',26,'#687D8C','Prussian & Grey Crags'],['Frock Coat',18,'#1A211E','Dark Velvet Green-Black'],['Crag Umber',12,'#4D4238','Sandstone Umber']],'nocturne','b/b9/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg/400px-Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg'],
-    ['RR003','Ophelia','Romanticism & Realism','John Everett Millais (1851–1852)','Oil on canvas','Tate Britain, London','Pre-Raphaelite riverbank emeralds and mossy greens surrounding pale floating brocade and wildflowers.',[['Riverbank Green',54,'#2D4F2E','Viridian & Chrome Foliage'],['Moss Shadow',22,'#192919','Dark Terre Verte Water'],['Silver Brocade',16,'#B9B7AD','Lead White & Grey Gown'],['Wildflower',8,'#D45B48','Vermilion & Buttercup']],'nocturne','9/94/John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg/480px-John_Everett_Millais_-_Ophelia_-_Google_Art_Project.jpg'],
-    ['RR004','Whistler’s Mother','Romanticism & Realism','James Abbott McNeill Whistler (1871)','Oil on canvas','Musée d’Orsay, Paris','Tonalist harmony in grey and black: charcoal wall, pitch-black dress, and ivory lace.',[['Tonal Grey',46,'#5A5E5C','Lead White & Ivory Black'],['Dress Black',36,'#161718','Lampblack Wool Gown'],['Lace Ivory',12,'#DDD7C8','Warm White Lace'],['Curtain Olive',6,'#33382E','Dark Olive Drape']],'nocturne','1/1b/Whistlers_Mother_high_res.jpg/480px-Whistlers_Mother_high_res.jpg'],
-    ['RR005','The Raft of the Medusa','Romanticism & Realism','Théodore Géricault (1818–1819)','Oil on canvas','Louvre, Paris','Stormy slate-green Atlantic swells, warm-ochre bodies, and a crimson distress shawl.',[['Storm Umber',46,'#2F2A22','Bitumen & Raw Umber'],['Swell Green',24,'#49584E','Prussian & Ochre Sea'],['Warm Ochre',22,'#B5895A','Naples Yellow & Sienna'],['Signal Red',8,'#A83228','Vermilion & Lake Cloth']],'nocturne','1/15/JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg/480px-JEAN_LOUIS_TH%C3%89ODORE_G%C3%89RICAULT_-_La_Balsa_de_la_Medusa_%28Museo_del_Louvre%2C_1818-19%29.jpg'],
-    ['RR006','The Fighting Temeraire','Romanticism & Realism','J. M. W. Turner (1839)','Oil on canvas','National Gallery, London','Blazing scarlet-and-gold sunset reflections across silver-blue Thames waters.',[['Silver Thames',36,'#8DA1AD','Lead White & Cobalt Mist'],['Blazing Gold',28,'#E5A93B','Chrome & Indian Yellow'],['Sunset Scarlet',20,'#C94B2B','Vermilion & Red Lake'],['Tug Charcoal',16,'#332D29','Ivory Black Steam Tug']],'primary','3/30/The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg/480px-The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg'],
-    ['RR007','The Hay Wain','Romanticism & Realism','John Constable (1821)','Oil on canvas','National Gallery, London','Suffolk summer cumulus clouds over emerald Stour Valley meadows and golden hayfields.',[['Emerald Foliage',38,'#3C5932','Chrome & Prussian Green'],['Cumulus Sky',32,'#9EB3C2','Lead White & Cobalt'],['Meadow Gold',20,'#9E8B46','Yellow Ochre & Sap Green'],['Brick & Wain',10,'#8C4332','Venetian Red Cottage']],'primary','5/5e/John_Constable_-_The_Hay_Wain_%281821%29.jpg/480px-John_Constable_-_The_Hay_Wain_%281821%29.jpg'],
-    ['RR008','The Gleaners','Romanticism & Realism','Jean-François Millet (1857)','Oil on canvas','Musée d’Orsay, Paris','Sun-baked golden-ochre wheat stubble, earthen shadows, and indigo and brick-red kerchiefs.',[['Golden Stubble',46,'#C49D59','Yellow & Raw Ochre'],['Earth Umber',28,'#6E563B','Raw Umber & Sienna'],['Hazy Sky',14,'#C9C2B0','Naples Yellow & White'],['Kerchief Indigo',7,'#3B4D6B','Prussian & Indigo'],['Kerchief Red',5,'#9C4134','Red Ochre']],'micro','1/1f/Jean-Fran%C3%A7ois_Millet_-_Gleaners_-_Google_Art_Project_2.jpg/480px-Jean-Fran%C3%A7ois_Millet_-_Gleaners_-_Google_Art_Project_2.jpg'],
-    ['RR009','Saturn Devouring His Son','Romanticism & Realism','Francisco Goya (c. 1820–1823)','Oil mural transferred to canvas','Museo del Prado, Madrid','Black Paintings palette: lampblack void, ash-grey hair, raw ochre limbs, and vermilion.',[['Lampblack Void',62,'#141312','Bone & Lampblack Ground'],['Raw Ochre',22,'#9E7D56','Yellow Ochre & Umber'],['Ash Grey',10,'#8A857C','Lead White & Black'],['Visceral Red',6,'#A6241E','Vermilion & Red Ochre']],'nocturne','8/82/Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg/400px-Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg'],
-    ['RR010','The Third of May 1808','Romanticism & Realism','Francisco Goya (1814)','Oil on canvas','Museo del Prado, Madrid','Dark nocturnal hill and lantern framing a white-and-ochre shirt and terracotta earth.',[['Night Umber',46,'#2B2620','Bone Black & Raw Umber'],['Lantern Ochre',24,'#C49654','Yellow Ochre & Sienna'],['White Shirt',18,'#E6E0D0','Lead White Highlight'],['Earth & Red',12,'#8E4234','Venetian Red & Ochre']],'nocturne','f/fd/El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_in_Google_Earth.jpg/480px-El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_in_Google_Earth.jpg'],
+    ['RR001','Liberty Leading the People','Romanticism & Realism','Eugène Delacroix (1830)','Oil on canvas','Louvre, Paris','Gunpowder smoke-ochre clouds pierced by Tricolore blue, white, and red and golden-ochre gown.',[['Smoke Ochre',44,'#6E5C47','Gunpowder & Raw Umber'],['Shadow Black',24,'#1E1B18','Ivory Black Coats'],['Golden Gown',16,'#C79A4B','Yellow Ochre Dress'],['Tricolore Red',9,'#B82925','Vermilion Banner'],['Tricolore Blue',7,'#27497D','Prussian Blue Banner']],'primary','Eugène Delacroix - Le 28 Juillet. La Liberté guidant le peuple.jpg'],
+    ['RR002','Wanderer above the Sea of Fog','Romanticism & Realism','Caspar David Friedrich (c. 1818)','Oil on canvas','Kunsthalle Hamburg','Misty slate-blue mountain peaks emerging from pearl-white fog beneath a dark frock coat.',[['Fog Pearl',44,'#CFD5D6','Lead White & Slate Mist'],['Mountain Blue',26,'#687D8C','Prussian & Grey Crags'],['Frock Coat',18,'#1A211E','Dark Velvet Green-Black'],['Crag Umber',12,'#4D4238','Sandstone Umber']],'nocturne','Caspar David Friedrich - Wanderer above the sea of fog.jpg'],
+    ['RR003','Ophelia','Romanticism & Realism','John Everett Millais (1851–1852)','Oil on canvas','Tate Britain, London','Pre-Raphaelite riverbank emeralds and mossy greens surrounding pale floating brocade and wildflowers.',[['Riverbank Green',54,'#2D4F2E','Viridian & Chrome Foliage'],['Moss Shadow',22,'#192919','Dark Terre Verte Water'],['Silver Brocade',16,'#B9B7AD','Lead White & Grey Gown'],['Wildflower',8,'#D45B48','Vermilion & Buttercup']],'nocturne','John Everett Millais - Ophelia - Google Art Project.jpg'],
+    ['RR004','Whistler’s Mother','Romanticism & Realism','James Abbott McNeill Whistler (1871)','Oil on canvas','Musée d’Orsay, Paris','Tonalist harmony in grey and black: charcoal wall, pitch-black dress, and ivory lace.',[['Tonal Grey',46,'#5A5E5C','Lead White & Ivory Black'],['Dress Black',36,'#161718','Lampblack Wool Gown'],['Lace Ivory',12,'#DDD7C8','Warm White Lace'],['Curtain Olive',6,'#33382E','Dark Olive Drape']],'nocturne','Whistlers Mother high res.jpg'],
+    ['RR005','The Raft of the Medusa','Romanticism & Realism','Théodore Géricault (1818–1819)','Oil on canvas','Louvre, Paris','Stormy slate-green Atlantic swells, warm-ochre bodies, and a crimson distress shawl.',[['Storm Umber',46,'#2F2A22','Bitumen & Raw Umber'],['Swell Green',24,'#49584E','Prussian & Ochre Sea'],['Warm Ochre',22,'#B5895A','Naples Yellow & Sienna'],['Signal Red',8,'#A83228','Vermilion & Lake Cloth']],'nocturne','JEAN LOUIS THÉODORE GÉRICAULT - La Balsa de la Medusa (Museo del Louvre, 1818-19).jpg'],
+    ['RR006','The Fighting Temeraire','Romanticism & Realism','J. M. W. Turner (1839)','Oil on canvas','National Gallery, London','Blazing scarlet-and-gold sunset reflections across silver-blue Thames waters.',[['Silver Thames',36,'#8DA1AD','Lead White & Cobalt Mist'],['Blazing Gold',28,'#E5A93B','Chrome & Indian Yellow'],['Sunset Scarlet',20,'#C94B2B','Vermilion & Red Lake'],['Tug Charcoal',16,'#332D29','Ivory Black Steam Tug']],'primary','The Fighting Temeraire, JMW Turner, National Gallery.jpg'],
+    ['RR007','The Hay Wain','Romanticism & Realism','John Constable (1821)','Oil on canvas','National Gallery, London','Suffolk summer cumulus clouds over emerald Stour Valley meadows and golden hayfields.',[['Emerald Foliage',38,'#3C5932','Chrome & Prussian Green'],['Cumulus Sky',32,'#9EB3C2','Lead White & Cobalt'],['Meadow Gold',20,'#9E8B46','Yellow Ochre & Sap Green'],['Brick & Wain',10,'#8C4332','Venetian Red Cottage']],'primary','John Constable - The Hay Wain (1821).jpg'],
+    ['RR008','The Gleaners','Romanticism & Realism','Jean-François Millet (1857)','Oil on canvas','Musée d’Orsay, Paris','Sun-baked golden-ochre wheat stubble, earthen shadows, and indigo and brick-red kerchiefs.',[['Golden Stubble',46,'#C49D59','Yellow & Raw Ochre'],['Earth Umber',28,'#6E563B','Raw Umber & Sienna'],['Hazy Sky',14,'#C9C2B0','Naples Yellow & White'],['Kerchief Indigo',7,'#3B4D6B','Prussian & Indigo'],['Kerchief Red',5,'#9C4134','Red Ochre']],'micro','Jean-François Millet - Gleaners - Google Art Project 2.jpg'],
+    ['RR009','Saturn Devouring His Son','Romanticism & Realism','Francisco Goya (c. 1820–1823)','Oil mural transferred to canvas','Museo del Prado, Madrid','Black Paintings palette: lampblack void, ash-grey hair, raw ochre limbs, and vermilion.',[['Lampblack Void',62,'#141312','Bone & Lampblack Ground'],['Raw Ochre',22,'#9E7D56','Yellow Ochre & Umber'],['Ash Grey',10,'#8A857C','Lead White & Black'],['Visceral Red',6,'#A6241E','Vermilion & Red Ochre']],'nocturne','Francisco de Goya, Saturno devorando a su hijo (1819-1823).jpg'],
+    ['RR010','The Third of May 1808','Romanticism & Realism','Francisco Goya (1814)','Oil on canvas','Museo del Prado, Madrid','Dark nocturnal hill and lantern framing a white-and-ochre shirt and terracotta earth.',[['Night Umber',46,'#2B2620','Bone Black & Raw Umber'],['Lantern Ochre',24,'#C49654','Yellow Ochre & Sienna'],['White Shirt',18,'#E6E0D0','Lead White Highlight'],['Earth & Red',12,'#8E4234','Venetian Red & Ochre']],'nocturne','El Tres de Mayo, by Francisco de Goya, from Prado in Google Earth.jpg'],
 
-    ['IP001','The Starry Night','Impressionism & Post','Vincent van Gogh (1889)','Oil on canvas','MoMA, New York','Swirling ultramarine and cobalt night sky balanced against cypress silhouette and cadmium-yellow stars.',[['Ultramarine',46,'#1D3C78','French Ultramarine'],['Cerulean',22,'#4979B0','Cobalt & Cerulean Sky'],['Cypress Black',18,'#1A211E','Cypress Umber-Green'],['Cadmium',14,'#E8C438','Cadmium & Chrome Yellow']],'primary','e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/480px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg'],
-    ['IP002','The Scream','Impressionism & Post','Edvard Munch (1893)','Tempera and pastel on cardboard','National Museum, Oslo','Fiery vermilion and cadmium-orange sunset bands slashing across deep Prussian-blue fjord waters.',[['Prussian Blue',34,'#1F3447','Fjord Prussian Blue'],['Vermilion',28,'#D85324','Sunset Vermilion'],['Ochre Sand',22,'#C7944A','Cadmium & Raw Sienna'],['Bridge Umber',16,'#3D2A22','Raw Umber Timber']],'primary','c/c5/Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg/400px-Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg'],
-    ['IP003','Sunflowers (Fifteen Sunflowers)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','National Gallery, London','Symphony of chrome yellow, yellow ochre, and pale lemon set off by emerald-green stem accents.',[['Pale Lemon',44,'#EFE08B','Pale Chrome Yellow'],['Chrome Gold',32,'#E2A822','Deep Chrome Yellow'],['Ochre Table',18,'#C88B2B','Yellow Ochre Ground'],['Viridian',6,'#3B6E4C','Emerald Stem Accent']],'primary','4/46/Vincent_Willem_van_Gogh_127.jpg/400px-Vincent_Willem_van_Gogh_127.jpg'],
-    ['IP004','Water Lilies (Nymphéas)','Impressionism & Post','Claude Monet (1906)','Oil on canvas','Art Institute of Chicago','Reflections of violet-blue sky and willow greens broken by lily pads and rose-pink blossoms.',[['Pond Cobalt',42,'#4B6D8E','Cobalt & Ultramarine'],['Willow Green',28,'#496A4D','Viridian & Chrome Green'],['Lilac Mist',20,'#8E88A8','Cobalt Violet Reflection'],['Blossom Pink',10,'#D9949A','Rose Madder & White']],'nocturne','a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/480px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg'],
-    ['IP005','A Sunday on La Grande Jatte','Impressionism & Post','Georges Seurat (1884–1886)','Oil on canvas','Art Institute of Chicago','Divisionist dots of sunlit chartreuse grass, violet-blue shade, Seine azure, and vermilion parasols.',[['Sunlit Grass',36,'#8BA646','Chrome Green & Cadmium'],['Shadow Violet',28,'#454C6B','Ultramarine & Madder Shade'],['Seine Azure',18,'#6A96B8','Cerulean & White Water'],['Parasol Red',10,'#C94A38','Vermilion & Orange Dots'],['Ivory Dress',8,'#EFE8D8','Zinc White Highlights']],'primary','7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/480px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg'],
-    ['IP006','Impression, Sunrise','Impressionism & Post','Claude Monet (1872)','Oil on canvas','Musée Marmottan Monet, Paris','Hazy blue-violet Le Havre harbor mist broken by a cadmium-orange sun disc and reflection.',[['Harbor Mist',58,'#6E8294','Cobalt & Lead White Haze'],['Water Blue',24,'#4C6275','Cerulean & Grey Harbor'],['Hull Slate',11,'#2B343D','Ivory Black Boat Silhouette'],['Solar Orange',7,'#E66C2C','Cadmium & Vermilion Sun']],'nocturne','5/59/Monet_-_Impression%2C_Sunrise.jpg/480px-Monet_-_Impression%2C_Sunrise.jpg'],
-    ['IP007','Café Terrace at Night','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Kröller-Müller Museum, Otterlo','Warm gaslit cadmium-yellow awning and cobblestone glow contrasted against a cobalt-blue night sky.',[['Gaslight Yellow',40,'#E8B931','Chrome & Cadmium Yellow'],['Night Cobalt',30,'#1E3D73','Ultramarine & Prussian Sky'],['Cobble Ochre',18,'#9E7840','Raw Sienna & Umber'],['Terrace Shadow',12,'#262933','Dark Indigo Evening']],'primary','2/21/Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg/400px-Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg'],
-    ['IP008','The Bedroom (Arles)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Van Gogh Museum, Amsterdam','Periwinkle-blue walls, red-terracotta floor, golden-yellow bedstead, and scarlet blanket.',[['Periwinkle Wall',34,'#6E8FC4','Cobalt & White Walls'],['Terracotta Floor',24,'#9E5443','Red Ochre & Sienna Tiles'],['Pine Yellow',22,'#D9A738','Chrome Yellow Bed'],['Scarlet Blanket',12,'#C43326','Vermilion Coverlet'],['Shutter Green',8,'#4E7D5B','Emerald Window Frame']],'primary','7/76/Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg/480px-Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg'],
-    ['IP009','Bal du moulin de la Galette','Impressionism & Post','Pierre-Auguste Renoir (1876)','Oil on canvas','Musée d’Orsay, Paris','Dappled sunlight filtering through acacia trees onto navy suits, lavender-white dresses, and straw hats.',[['Dappled Navy',38,'#28344A','Ultramarine & Ivory Black'],['Sunlit Lavender',28,'#B7B8CC','Cobalt Violet & Lead White'],['Acacia Green',20,'#5C754A','Viridian & Chrome Yellow'],['Straw Gold',14,'#D6A85A','Naples & Cadmium Yellow']],'nocturne','2/21/Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg/480px-Pierre-Auguste_Renoir%2C_Le_Moulin_de_la_Galette.jpg'],
-    ['IP010','Almond Blossoms','Impressionism & Post','Vincent van Gogh (1890)','Oil on canvas','Van Gogh Museum, Amsterdam','Luminous turquoise-cerulean sky crisscrossed by dark umber branches and white-and-coral blossoms.',[['Turquoise Sky',68,'#4E96A8','Cerulean, Viridian & White'],['Blossom White',18,'#EFECE4','Zinc White Petals'],['Branch Umber',10,'#3D342B','Raw Umber & Prussian'],['Bud Coral',4,'#D47A6A','Rose & Vermilion Buds']],'micro','6/68/Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg/480px-Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg'],
+    ['IP001','The Starry Night','Impressionism & Post','Vincent van Gogh (1889)','Oil on canvas','MoMA, New York','Swirling ultramarine and cobalt night sky balanced against cypress silhouette and cadmium-yellow stars.',[['Ultramarine',46,'#1D3C78','French Ultramarine'],['Cerulean',22,'#4979B0','Cobalt & Cerulean Sky'],['Cypress Black',18,'#1A211E','Cypress Umber-Green'],['Cadmium',14,'#E8C438','Cadmium & Chrome Yellow']],'primary','Van Gogh - Starry Night - Google Art Project.jpg'],
+    ['IP002','The Scream','Impressionism & Post','Edvard Munch (1893)','Tempera and pastel on cardboard','National Museum, Oslo','Fiery vermilion and cadmium-orange sunset bands slashing across deep Prussian-blue fjord waters.',[['Prussian Blue',34,'#1F3447','Fjord Prussian Blue'],['Vermilion',28,'#D85324','Sunset Vermilion'],['Ochre Sand',22,'#C7944A','Cadmium & Raw Sienna'],['Bridge Umber',16,'#3D2A22','Raw Umber Timber']],'primary','Edvard Munch, 1893, The Scream, oil, tempera and pastel on cardboard, 91 x 73 cm, National Gallery of Norway.jpg'],
+    ['IP003','Sunflowers (Fifteen Sunflowers)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','National Gallery, London','Symphony of chrome yellow, yellow ochre, and pale lemon set off by emerald-green stem accents.',[['Pale Lemon',44,'#EFE08B','Pale Chrome Yellow'],['Chrome Gold',32,'#E2A822','Deep Chrome Yellow'],['Ochre Table',18,'#C88B2B','Yellow Ochre Ground'],['Viridian',6,'#3B6E4C','Emerald Stem Accent']],'primary','Vincent Willem van Gogh 127.jpg'],
+    ['IP004','Water Lilies (Nymphéas)','Impressionism & Post','Claude Monet (1906)','Oil on canvas','Art Institute of Chicago','Reflections of violet-blue sky and willow greens broken by lily pads and rose-pink blossoms.',[['Pond Cobalt',42,'#4B6D8E','Cobalt & Ultramarine'],['Willow Green',28,'#496A4D','Viridian & Chrome Green'],['Lilac Mist',20,'#8E88A8','Cobalt Violet Reflection'],['Blossom Pink',10,'#D9949A','Rose Madder & White']],'nocturne','Claude Monet - Water Lilies - 1906, Ryerson.jpg'],
+    ['IP005','A Sunday on La Grande Jatte','Impressionism & Post','Georges Seurat (1884–1886)','Oil on canvas','Art Institute of Chicago','Divisionist dots of sunlit chartreuse grass, violet-blue shade, Seine azure, and vermilion parasols.',[['Sunlit Grass',36,'#8BA646','Chrome Green & Cadmium'],['Shadow Violet',28,'#454C6B','Ultramarine & Madder Shade'],['Seine Azure',18,'#6A96B8','Cerulean & White Water'],['Parasol Red',10,'#C94A38','Vermilion & Orange Dots'],['Ivory Dress',8,'#EFE8D8','Zinc White Highlights']],'primary','A Sunday on La Grande Jatte, Georges Seurat, 1884.jpg'],
+    ['IP006','Impression, Sunrise','Impressionism & Post','Claude Monet (1872)','Oil on canvas','Musée Marmottan Monet, Paris','Hazy blue-violet Le Havre harbor mist broken by a cadmium-orange sun disc and reflection.',[['Harbor Mist',58,'#6E8294','Cobalt & Lead White Haze'],['Water Blue',24,'#4C6275','Cerulean & Grey Harbor'],['Hull Slate',11,'#2B343D','Ivory Black Boat Silhouette'],['Solar Orange',7,'#E66C2C','Cadmium & Vermilion Sun']],'nocturne','Monet - Impression, Sunrise.jpg'],
+    ['IP007','Café Terrace at Night','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Kröller-Müller Museum, Otterlo','Warm gaslit cadmium-yellow awning and cobblestone glow contrasted against a cobalt-blue night sky.',[['Gaslight Yellow',40,'#E8B931','Chrome & Cadmium Yellow'],['Night Cobalt',30,'#1E3D73','Ultramarine & Prussian Sky'],['Cobble Ochre',18,'#9E7840','Raw Sienna & Umber'],['Terrace Shadow',12,'#262933','Dark Indigo Evening']],'primary','Vincent Willem van Gogh - Cafe Terrace at Night (Yorck).jpg'],
+    ['IP008','The Bedroom (Arles)','Impressionism & Post','Vincent van Gogh (1888)','Oil on canvas','Van Gogh Museum, Amsterdam','Periwinkle-blue walls, red-terracotta floor, golden-yellow bedstead, and scarlet blanket.',[['Periwinkle Wall',34,'#6E8FC4','Cobalt & White Walls'],['Terracotta Floor',24,'#9E5443','Red Ochre & Sienna Tiles'],['Pine Yellow',22,'#D9A738','Chrome Yellow Bed'],['Scarlet Blanket',12,'#C43326','Vermilion Coverlet'],['Shutter Green',8,'#4E7D5B','Emerald Window Frame']],'primary','Vincent van Gogh - De slaapkamer - Google Art Project.jpg'],
+    ['IP009','Bal du moulin de la Galette','Impressionism & Post','Pierre-Auguste Renoir (1876)','Oil on canvas','Musée d’Orsay, Paris','Dappled sunlight filtering through acacia trees onto navy suits, lavender-white dresses, and straw hats.',[['Dappled Navy',38,'#28344A','Ultramarine & Ivory Black'],['Sunlit Lavender',28,'#B7B8CC','Cobalt Violet & Lead White'],['Acacia Green',20,'#5C754A','Viridian & Chrome Yellow'],['Straw Gold',14,'#D6A85A','Naples & Cadmium Yellow']],'nocturne','Pierre-Auguste Renoir, Le Moulin de la Galette.jpg'],
+    ['IP010','Almond Blossoms','Impressionism & Post','Vincent van Gogh (1890)','Oil on canvas','Van Gogh Museum, Amsterdam','Luminous turquoise-cerulean sky crisscrossed by dark umber branches and white-and-coral blossoms.',[['Turquoise Sky',68,'#4E96A8','Cerulean, Viridian & White'],['Blossom White',18,'#EFECE4','Zinc White Petals'],['Branch Umber',10,'#3D342B','Raw Umber & Prussian'],['Bud Coral',4,'#D47A6A','Rose & Vermilion Buds']],'micro','Vincent van Gogh - Almond blossom - Google Art Project.jpg'],
 
-    ['MA001','Composition with Red, Blue and Yellow','Modern & Abstract','Piet Mondrian (1930)','Oil on canvas','Kunsthaus Zürich','Neoplastic grid of off-white planes anchored by a cadmium-red square, black lines, and blue/yellow corners.',[['Canvas White',52,'#F3F2EC','Titanium & Zinc White'],['Cadmium Red',26,'#D4271D','Cadmium Red Deep'],['Grid Black',12,'#141414','Ivory Black Grid'],['Cobalt Blue',6,'#1B478C','Ultramarine Blue'],['Lemon Yellow',4,'#F2CD1D','Cadmium Lemon Yellow']],'primary','a/a4/Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg/400px-Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg'],
-    ['MA002','The Kiss','Modern & Abstract','Gustav Klimt (1907–1908)','Oil and gold leaf on canvas','Österreichische Galerie Belvedere, Vienna','Gold leaf robes patterned with black-and-white spirals over a flower-studded meadow and bronze ground.',[['Gold Leaf',48,'#D9A82E','24k Gold & Bronze Leaf'],['Bronze Ochre',26,'#8D6B32','Burnished Bronze Ground'],['Meadow Green',12,'#4F6E3A','Viridian & Olive Meadow'],['Ivory',8,'#EFE6D2','Lead White & Carnation'],['Obsidian',6,'#1D1A18','Black Spiral Enamel']],'primary','4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/400px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg'],
-    ['MA003','American Gothic','Modern & Abstract','Grant Wood (1930)','Oil on beaverboard','Art Institute of Chicago','Farmhouse cream, denim-slate overalls, black wool coat, and warm terracotta barn red.',[['Denim Slate',32,'#36454F','Prussian & Indigo Denim'],['Cream Clapboard',28,'#DDD2BA','Warm Lead White'],['Charcoal Coat',22,'#1D1E20','Ivory Black Wool'],['Barn Red',10,'#8E3B2E','Venetian Red Oxide'],['Flesh Ochre',8,'#CFA482','Sienna Portrait Tone']],'nocturne','c/cc/Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg/400px-Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg'],
-    ['MA004','The Sleeping Gypsy','Modern & Abstract','Henri Rousseau (1897)','Oil on canvas','MoMA, New York','Indigo-slate desert night illuminated by a full moon, tawny lion coat, and striped robe.',[['Night Indigo',44,'#263447','Prussian & Ivory Black'],['Desert Ochre',28,'#9E8256','Yellow Ochre & Umber'],['Tawny Lion',16,'#B88446','Raw Sienna & Gold'],['Striped Robe',12,'#C94A38','Vermilion, Blue & Yellow']],'nocturne','0/06/La_Boh%C3%A9mienne_endormie.jpg/480px-La_Boh%C3%A9mienne_endormie.jpg'],
-    ['MA005','Black Square','Modern & Abstract','Kazimir Malevich (1915)','Oil on linen','Tretyakov Gallery, Moscow','Suprematist reduction: a matte-black quadrilateral centered inside a crisp off-white border.',[['Suprematist Black',74,'#141414','Ivory & Lampblack'],['Linen White',26,'#EAE5D6','Lead & Zinc White']],'nocturne','5/57/Kazimir_Malevich%2C_1915%2C_Black_Suprematist_Square%2C_oil_on_linen_canvas%2C_79.5_x_79.5_cm%2C_Tretyakov_Gallery%2C_Moscow.jpg/400px-Kazimir_Malevich%2C_1915%2C_Black_Suprematist_Square%2C_oil_on_linen_canvas%2C_79.5_x_79.5_cm%2C_Tretyakov_Gallery%2C_Moscow.jpg'],
-    ['MA006','Blue Horse I','Modern & Abstract','Franz Marc (1911)','Oil on canvas','Lenbachhaus, Munich','Cobalt-and-ultramarine stallion set against vermilion hills and chrome-yellow meadows.',[['Cobalt Stallion',38,'#285496','Ultramarine & Cobalt Blue'],['Chrome Meadow',26,'#E5C238','Cadmium & Chrome Yellow'],['Vermilion Hill',22,'#C94A32','Vermilion & Red Ochre'],['Pine Accent',14,'#2E5E42','Viridian Shadow']],'primary','2/25/Franz_Marc_005.jpg/400px-Franz_Marc_005.jpg'],
-    ['MA007','Yellow-Red-Blue','Modern & Abstract','Wassily Kandinsky (1925)','Oil on canvas','Musée National d’Art Moderne, Paris','Bauhaus geometry of cadmium-yellow left half, vermilion center, and Prussian-blue circle.',[['Cadmium Yellow',36,'#EDD038','Cadmium Yellow Light'],['Prussian Blue',28,'#1D3C73','Prussian & Ultramarine'],['Vermilion',22,'#D43D28','Vermilion & Scarlet'],['Parchment',14,'#E5DEC9','Warm Canvas Ground']],'primary','b/b4/Vassily_Kandinsky%2C_1925_-_Yellow-Red-Blue.jpg/480px-Vassily_Kandinsky%2C_1925_-_Yellow-Red-Blue.jpg'],
-    ['MA008','Senecio','Modern & Abstract','Paul Klee (1922)','Oil on gauze mounted on panel','Kunstmuseum Basel','Geometric portrait mosaic of burnt orange, warm ochre, salmon pink, and white and crimson pupils.',[['Ochre Grid',36,'#D49A4A','Yellow & Gold Ochre'],['Burnt Orange',32,'#D45B2C','Cadmium Orange & Sienna'],['Salmon Rose',20,'#E29A86','Venetian Red & White'],['Crimson & Black',12,'#8C2422','Alizarin & Ivory Black']],'primary','c/c9/Paul_Klee%2C_1922%2C_Senecio%2C_oil_on_gauze%2C_40.3_x_37.4_cm%2C_Kunstmuseum_Basel.jpg/400px-Paul_Klee%2C_1922%2C_Senecio%2C_oil_on_gauze%2C_40.3_x_37.4_cm%2C_Kunstmuseum_Basel.jpg'],
-    ['MA009','Nighthawks','Modern & Abstract','Edward Hopper (1942)','Oil on canvas','Art Institute of Chicago','Late-night diner counter glow set inside dark slate-green street shadows.',[['Night Slate',44,'#1E2E2B','Prussian & Ivory Black Street'],['Diner Glow',26,'#D9B44A','Chrome & Cadmium Counter'],['Tile & Coat',18,'#2E473E','Deep Viridian & Umber'],['Crimson Stool',12,'#9E3228','Vermilion & Carmine']],'nocturne','c/cc/Edward_Hopper%2C_Nighthawks_%281942%29%2C_Google_Art_Project.jpg/480px-Edward_Hopper%2C_Nighthawks_%281942%29%2C_Google_Art_Project.jpg'],
-    ['MA010','Portrait of Adele Bloch-Bauer I','Modern & Abstract','Gustav Klimt (1907)','Oil, silver and gold leaf on canvas','Neue Galerie, New York','Gold-and-ochre geometric motifs with dark bronze-umber pockets and ivory flesh tones.',[['Gold & Ochre',54,'#CFA036','Gold Leaf & Ochre Ornament'],['Dark Bronze',24,'#382B18','Oxidized Bronze Ground'],['Ivory Skin',14,'#E5CEB2','Warm Flesh & White'],['Eye Accent',8,'#6E2C24','Crimson & Cobalt Detail']],'primary','8/84/Gustav_Klimt_016.jpg/400px-Gustav_Klimt_016.jpg'],
+    ['MA001','Composition with Red, Blue and Yellow','Modern & Abstract','Piet Mondrian (1930)','Oil on canvas','Kunsthaus Zürich','Neoplastic grid of off-white planes anchored by a cadmium-red square, black lines, and blue/yellow corners.',[['Canvas White',52,'#F3F2EC','Titanium & Zinc White'],['Cadmium Red',26,'#D4271D','Cadmium Red Deep'],['Grid Black',12,'#141414','Ivory Black Grid'],['Cobalt Blue',6,'#1B478C','Ultramarine Blue'],['Lemon Yellow',4,'#F2CD1D','Cadmium Lemon Yellow']],'primary','Piet Mondriaan, 1930 - Mondrian Composition II in Red, Blue, and Yellow.jpg'],
+    ['MA002','The Kiss','Modern & Abstract','Gustav Klimt (1907–1908)','Oil and gold leaf on canvas','Österreichische Galerie Belvedere, Vienna','Gold leaf robes patterned with black-and-white spirals over a flower-studded meadow and bronze ground.',[['Gold Leaf',48,'#D9A82E','24k Gold & Bronze Leaf'],['Bronze Ochre',26,'#8D6B32','Burnished Bronze Ground'],['Meadow Green',12,'#4F6E3A','Viridian & Olive Meadow'],['Ivory',8,'#EFE6D2','Lead White & Carnation'],['Obsidian',6,'#1D1A18','Black Spiral Enamel']],'primary','The Kiss - Gustav Klimt - Google Cultural Institute.jpg'],
+    ['MA003','American Gothic','Modern & Abstract','Grant Wood (1930)','Oil on beaverboard','Art Institute of Chicago','Farmhouse cream, denim-slate overalls, black wool coat, and warm terracotta barn red.',[['Denim Slate',32,'#36454F','Prussian & Indigo Denim'],['Cream Clapboard',28,'#DDD2BA','Warm Lead White'],['Charcoal Coat',22,'#1D1E20','Ivory Black Wool'],['Barn Red',10,'#8E3B2E','Venetian Red Oxide'],['Flesh Ochre',8,'#CFA482','Sienna Portrait Tone']],'nocturne','Grant Wood - American Gothic - Google Art Project.jpg'],
+    ['MA004','The Sleeping Gypsy','Modern & Abstract','Henri Rousseau (1897)','Oil on canvas','MoMA, New York','Indigo-slate desert night illuminated by a full moon, tawny lion coat, and striped robe.',[['Night Indigo',44,'#263447','Prussian & Ivory Black'],['Desert Ochre',28,'#9E8256','Yellow Ochre & Umber'],['Tawny Lion',16,'#B88446','Raw Sienna & Gold'],['Striped Robe',12,'#C94A38','Vermilion, Blue & Yellow']],'nocturne','La Bohémienne endormie.jpg'],
+    ['MA005','Black Square','Modern & Abstract','Kazimir Malevich (1915)','Oil on linen','Tretyakov Gallery, Moscow','Suprematist reduction: a matte-black quadrilateral centered inside a crisp off-white border.',[['Suprematist Black',74,'#141414','Ivory & Lampblack'],['Linen White',26,'#EAE5D6','Lead & Zinc White']],'nocturne','Kazimir Malevich, 1915, Black Suprematist Square, oil on linen canvas, 79.5 x 79.5 cm, Tretyakov Gallery, Moscow.jpg'],
+    ['MA006','Blue Horse I','Modern & Abstract','Franz Marc (1911)','Oil on canvas','Lenbachhaus, Munich','Cobalt-and-ultramarine stallion set against vermilion hills and chrome-yellow meadows.',[['Cobalt Stallion',38,'#285496','Ultramarine & Cobalt Blue'],['Chrome Meadow',26,'#E5C238','Cadmium & Chrome Yellow'],['Vermilion Hill',22,'#C94A32','Vermilion & Red Ochre'],['Pine Accent',14,'#2E5E42','Viridian Shadow']],'primary','Franz Marc 005.jpg'],
+    ['MA007','Yellow-Red-Blue','Modern & Abstract','Wassily Kandinsky (1925)','Oil on canvas','Musée National d’Art Moderne, Paris','Bauhaus geometry of cadmium-yellow left half, vermilion center, and Prussian-blue circle.',[['Cadmium Yellow',36,'#EDD038','Cadmium Yellow Light'],['Prussian Blue',28,'#1D3C73','Prussian & Ultramarine'],['Vermilion',22,'#D43D28','Vermilion & Scarlet'],['Parchment',14,'#E5DEC9','Warm Canvas Ground']],'primary','Vassily Kandinsky, 1925 - Yellow-Red-Blue.jpg'],
+    ['MA008','Senecio','Modern & Abstract','Paul Klee (1922)','Oil on gauze mounted on panel','Kunstmuseum Basel','Geometric portrait mosaic of burnt orange, warm ochre, salmon pink, and white and crimson pupils.',[['Ochre Grid',36,'#D49A4A','Yellow & Gold Ochre'],['Burnt Orange',32,'#D45B2C','Cadmium Orange & Sienna'],['Salmon Rose',20,'#E29A86','Venetian Red & White'],['Crimson & Black',12,'#8C2422','Alizarin & Ivory Black']],'primary','Paul Klee, 1922, Senecio, oil on gauze, 40.3 x 37.4 cm, Kunstmuseum Basel.jpg'],
+    ['MA009','Nighthawks','Modern & Abstract','Edward Hopper (1942)','Oil on canvas','Art Institute of Chicago','Late-night diner counter glow set inside dark slate-green street shadows.',[['Night Slate',44,'#1E2E2B','Prussian & Ivory Black Street'],['Diner Glow',26,'#D9B44A','Chrome & Cadmium Counter'],['Tile & Coat',18,'#2E473E','Deep Viridian & Umber'],['Crimson Stool',12,'#9E3228','Vermilion & Carmine']],'nocturne','Edward Hopper, Nighthawks (1942), Google Art Project.jpg'],
+    ['MA010','Portrait of Adele Bloch-Bauer I','Modern & Abstract','Gustav Klimt (1907)','Oil, silver and gold leaf on canvas','Neue Galerie, New York','Gold-and-ochre geometric motifs with dark bronze-umber pockets and ivory flesh tones.',[['Gold & Ochre',54,'#CFA036','Gold Leaf & Ochre Ornament'],['Dark Bronze',24,'#382B18','Oxidized Bronze Ground'],['Ivory Skin',14,'#E5CEB2','Warm Flesh & White'],['Eye Accent',8,'#6E2C24','Crimson & Cobalt Detail']],'primary','Gustav Klimt 016.jpg'],
 
-    ['EA001','The Great Wave off Kanagawa','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','Metropolitan Museum of Art','Prussian blue wave crests paired with warm cream sky, white seafoam claws, and Mount Fuji.',[['Cream Sky',44,'#DFD3B8','Aged Washi Cream'],['Prussian Blue',32,'#1B436E','Imported Prussian Blue'],['Foam White',14,'#F4F1EA','Gofun Shell White'],['Indigo',10,'#2B3E52','Deep Indigo Shadow']],'primary','a/a5/Tsunami_by_hokusai_19th_century.jpg/480px-Tsunami_by_hokusai_19th_century.jpg'],
-    ['EA002','Fine Wind, Clear Morning (Red Fuji)','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','British Museum, London','Terracotta-red volcanic cone of Mount Fuji rising into a cerulean sky above a forest-green base.',[['Cerulean Sky',44,'#5A8BB5','Prussian & Dayflower Blue'],['Red Fuji',36,'#B84A32','Beni-gara Red Iron Oxide'],['Forest Base',14,'#2E5238','Indigo & Orpiment Green'],['Summit Snow',6,'#F2EFE6','Unprinted Washi Paper']],'primary','5/5d/Red_Fuji_southern_wind_clear_morning.jpg/480px-Red_Fuji_southern_wind_clear_morning.jpg'],
-    ['EA003','Sudden Shower over Shin-Ōhashi Bridge','East Asian & Decorative','Utagawa Hiroshige (1857)','Polychrome woodblock print','Brooklyn Museum','Bokashi gradations of slate-indigo rain, warm cedar bridge planks, and Prussian-blue river water.',[['Sumida Blue',36,'#2B4D6E','Prussian & Indigo River'],['Rain Slate',34,'#7E888C','Sumi Ink Wash Mist'],['Cedar Bridge',20,'#A67B4E','Yellow Ochre & Persimmon'],['Foliage Dark',10,'#24332C','Deep Indigo & Sumi']],'nocturne','3/38/Hiroshige_Atake_sous_une_averse_soudaine.jpg/400px-Hiroshige_Atake_sous_une_averse_soudaine.jpg'],
-    ['EA004','Early Autumn','East Asian & Decorative','Qian Xuan (c. 1290s)','Ink and colors on paper handscroll','Detroit Institute of Arts','Aged silk-tan ground alive with viridian lotus leaves, dragonflies, and autumn edges.',[['Aged Silk',56,'#C9B38C','Toned Mulberry Paper'],['Lotus Viridian',24,'#4A6B4E','Malachite & Indigo Green'],['Autumn Russet',14,'#9E583B','Red Ochre & Cinnabar'],['Sumi Ink',6,'#2B2620','Pine Soot Sumi Ink']],'nocturne','9/9a/Qian_Xuan_-_Early_Autumn.jpg/480px-Qian_Xuan_-_Early_Autumn.jpg'],
-    ['EA005','Melencolia I','East Asian & Decorative','Albrecht Dürer (1514)','Copperplate engraving','British Museum / Met Collection','Crisp cream rag paper with fine black copperplate hatching, polyhedron shadow, and magic square.',[['Paper Cream',54,'#E3DCCB','Rag Paper Highlight'],['Hatch Grey',28,'#8A8478','Fine Burin Hatching'],['Shadow Ink',18,'#2B2823','Dense Engraved Linework']],'nocturne','b/b6/Albrecht_D%C3%BCrer_-_Melencolia_I_%281514%29.jpg/400px-Albrecht_D%C3%BCrer_-_Melencolia_I_%281514%29.jpg'],
-    ['EA006','Knight, Death and the Devil','East Asian & Decorative','Albrecht Dürer (1513)','Copperplate engraving','Metropolitan Museum of Art','Monochrome engraving of warm-toned paper, slate-grey midtone hatching, and deep black shadows.',[['Warm Paper',48,'#DFD7C4','Engraving Paper Tone'],['Mid Hatch',32,'#78736A','Cross-Hatched Midtone'],['Deep Ink',20,'#24211D','Dark Plate Shadow']],'nocturne','2/2c/D%C3%BCrer_-_Knight%2C_Death_and_the_Devil.jpg/400px-D%C3%BCrer_-_Knight%2C_Death_and_the_Devil.jpg'],
-    ['EA007','Benin Bronze Plaque (Oba & Attendants)','East Asian & Decorative','Edo royal brass casters (16th–17th c.)','Cast brass relief plaque','British Museum / Weltmuseum','Dark aged brass patina with warm bronze highlights and recessed shadow channels.',[['Aged Brass',48,'#5C4A2E','Oxidized Brass Patina'],['Warm Highlight',28,'#9A7B44','Burnished Brass Relief'],['Deep Channel',16,'#2B2317','Recessed Cast Shadow'],['Copper Tint',8,'#7D4E32','Warm Alloy Accent']],'nocturne','8/86/Benin_bronze_plaque_British_Museum.jpg/400px-Benin_bronze_plaque_British_Museum.jpg'],
-    ['EA008','The Peacock Room (Harmony in Blue & Gold)','East Asian & Decorative','James Abbott McNeill Whistler (1876–1877)','Oil and gold leaf on leather and wood','Freer Gallery of Art, Washington, D.C.','Deep verdigris-and-Prussian blue wall paneling latticed with gleaming gold-leaf peacock motifs.',[['Peacock Blue',52,'#1E4D5C','Prussian & Verdigris Blue'],['Gold Lattice',30,'#D4A437','24k Gold Leaf Grille'],['Deep Shadow',18,'#13262E','Dark Teal-Black Recess']],'primary','5/56/Peacock_Room_-_Freer_Gallery_of_Art.jpg/480px-Peacock_Room_-_Freer_Gallery_of_Art.jpg'],
-    ['EA009','Blue and White Porcelain Dragon Jar','East Asian & Decorative','Jingdezhen kiln masters (Ming / Qing era)','Glazed porcelain with cobalt underglaze','Public Museum Collections','Crisp ivory-white porcelain glaze painted with cobalt-blue dragon and cloud motifs.',[['Porcelain Glaze',62,'#EAE8E1','Clear Glaze over White Clay'],['Cobalt Blue',28,'#244E8A','Underglaze Cobalt Oxide'],['Deep Cobalt',10,'#16315C','Concentrated Cobalt Wash']],'primary','1/1e/Ming_blue_and_white_porcelain_jar.jpg/400px-Ming_blue_and_white_porcelain_jar.jpg'],
-    ['EA010','Persian Safavid Polychrome Tile Panel','East Asian & Decorative','Isfahan ceramic workshop (17th c.)','Fritware ceramic tilework','Public Museum Collections','Turquoise-blue arabesques, saffron-gold blossoms, and cobalt-blue grounds on cream glaze.',[['Cobalt Ground',40,'#1F4278','Cobalt Glaze Ground'],['Turquoise Vine',28,'#3FA3A8','Copper Turquoise Glaze'],['Cream Glaze',18,'#EFECE2','Tin-Opacified White Glaze'],['Saffron Gold',14,'#E0A82E','Antimony Saffron Glaze']],'primary','3/3c/Safavid_tiles_Isfahan.jpg/480px-Safavid_tiles_Isfahan.jpg']
+    ['EA001','The Great Wave off Kanagawa','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','Metropolitan Museum of Art','Prussian blue wave crests paired with warm cream sky, white seafoam claws, and Mount Fuji.',[['Cream Sky',44,'#DFD3B8','Aged Washi Cream'],['Prussian Blue',32,'#1B436E','Imported Prussian Blue'],['Foam White',14,'#F4F1EA','Gofun Shell White'],['Indigo',10,'#2B3E52','Deep Indigo Shadow']],'primary','Tsunami by hokusai 19th century.jpg'],
+    ['EA002','Fine Wind, Clear Morning (Red Fuji)','East Asian & Decorative','Katsushika Hokusai (c. 1831)','Polychrome woodblock print','British Museum, London','Terracotta-red volcanic cone of Mount Fuji rising into a cerulean sky above a forest-green base.',[['Cerulean Sky',44,'#5A8BB5','Prussian & Dayflower Blue'],['Red Fuji',36,'#B84A32','Beni-gara Red Iron Oxide'],['Forest Base',14,'#2E5238','Indigo & Orpiment Green'],['Summit Snow',6,'#F2EFE6','Unprinted Washi Paper']],'primary','Red Fuji southern wind clear morning.jpg'],
+    ['EA003','Sudden Shower over Shin-Ōhashi Bridge','East Asian & Decorative','Utagawa Hiroshige (1857)','Polychrome woodblock print','Brooklyn Museum','Bokashi gradations of slate-indigo rain, warm cedar bridge planks, and Prussian-blue river water.',[['Sumida Blue',36,'#2B4D6E','Prussian & Indigo River'],['Rain Slate',34,'#7E888C','Sumi Ink Wash Mist'],['Cedar Bridge',20,'#A67B4E','Yellow Ochre & Persimmon'],['Foliage Dark',10,'#24332C','Deep Indigo & Sumi']],'nocturne','Hiroshige Atake sous une averse soudaine.jpg'],
+    ['EA004','Early Autumn','East Asian & Decorative','Qian Xuan (c. 1290s)','Ink and colors on paper handscroll','Detroit Institute of Arts','Aged silk-tan ground alive with viridian lotus leaves, dragonflies, and autumn edges.',[['Aged Silk',56,'#C9B38C','Toned Mulberry Paper'],['Lotus Viridian',24,'#4A6B4E','Malachite & Indigo Green'],['Autumn Russet',14,'#9E583B','Red Ochre & Cinnabar'],['Sumi Ink',6,'#2B2620','Pine Soot Sumi Ink']],'nocturne','Qian Xuan - Early Autumn.jpg'],
+    ['EA005','Melencolia I','East Asian & Decorative','Albrecht Dürer (1514)','Copperplate engraving','British Museum / Met Collection','Crisp cream rag paper with fine black copperplate hatching, polyhedron shadow, and magic square.',[['Paper Cream',54,'#E3DCCB','Rag Paper Highlight'],['Hatch Grey',28,'#8A8478','Fine Burin Hatching'],['Shadow Ink',18,'#2B2823','Dense Engraved Linework']],'nocturne','Albrecht Dürer - Melencolia I (1514).jpg'],
+    ['EA006','Knight, Death and the Devil','East Asian & Decorative','Albrecht Dürer (1513)','Copperplate engraving','Metropolitan Museum of Art','Monochrome engraving of warm-toned paper, slate-grey midtone hatching, and deep black shadows.',[['Warm Paper',48,'#DFD7C4','Engraving Paper Tone'],['Mid Hatch',32,'#78736A','Cross-Hatched Midtone'],['Deep Ink',20,'#24211D','Dark Plate Shadow']],'nocturne','Dürer - Knight, Death and the Devil.jpg'],
+    ['EA007','Benin Bronze Plaque (Oba & Attendants)','East Asian & Decorative','Edo royal brass casters (16th–17th c.)','Cast brass relief plaque','British Museum / Weltmuseum','Dark aged brass patina with warm bronze highlights and recessed shadow channels.',[['Aged Brass',48,'#5C4A2E','Oxidized Brass Patina'],['Warm Highlight',28,'#9A7B44','Burnished Brass Relief'],['Deep Channel',16,'#2B2317','Recessed Cast Shadow'],['Copper Tint',8,'#7D4E32','Warm Alloy Accent']],'nocturne','Benin bronze plaque British Museum.jpg'],
+    ['EA008','The Peacock Room (Harmony in Blue & Gold)','East Asian & Decorative','James Abbott McNeill Whistler (1876–1877)','Oil and gold leaf on leather and wood','Freer Gallery of Art, Washington, D.C.','Deep verdigris-and-Prussian blue wall paneling latticed with gleaming gold-leaf peacock motifs.',[['Peacock Blue',52,'#1E4D5C','Prussian & Verdigris Blue'],['Gold Lattice',30,'#D4A437','24k Gold Leaf Grille'],['Deep Shadow',18,'#13262E','Dark Teal-Black Recess']],'primary','Peacock Room - Freer Gallery of Art.jpg'],
+    ['EA009','Blue and White Porcelain Dragon Jar','East Asian & Decorative','Jingdezhen kiln masters (Ming / Qing era)','Glazed porcelain with cobalt underglaze','Public Museum Collections','Crisp ivory-white porcelain glaze painted with cobalt-blue dragon and cloud motifs.',[['Porcelain Glaze',62,'#EAE8E1','Clear Glaze over White Clay'],['Cobalt Blue',28,'#244E8A','Underglaze Cobalt Oxide'],['Deep Cobalt',10,'#16315C','Concentrated Cobalt Wash']],'primary','Ming blue and white porcelain jar.jpg'],
+    ['EA010','Persian Safavid Polychrome Tile Panel','East Asian & Decorative','Isfahan ceramic workshop (17th c.)','Fritware ceramic tilework','Public Museum Collections','Turquoise-blue arabesques, saffron-gold blossoms, and cobalt-blue grounds on cream glaze.',[['Cobalt Ground',40,'#1F4278','Cobalt Glaze Ground'],['Turquoise Vine',28,'#3FA3A8','Copper Turquoise Glaze'],['Cream Glaze',18,'#EFECE2','Tin-Opacified White Glaze'],['Saffron Gold',14,'#E0A82E','Antimony Saffron Glaze']],'primary','Safavid tiles Isfahan.jpg']
   ];
 
   const CATEGORY_BUILDERS = {
@@ -852,12 +900,12 @@
         [['Stone White',53.999,'#E4E0D5','Carved Stone Highlight'],['Ash Shadow',28,'#9C978C','Relief Shadow'],['Warm Patina',12,'#C2B59B','Aged Surface'],['Deep Crevice',6,'#66625A','Recessed Crevice'],['Micro Fleck',0.001,'#2C2A26','Micro Stone Fleck']],
         [['Bronze Patina',47.999,'#382D22','Dark Cast Bronze'],['Olive Sheen',26,'#4E5E48','Verdigris Patina'],['Warm Ridge',16,'#856844','Burnished Ridge'],['Shadow Core',10,'#1E1914','Deep Core Shadow'],['Glint Speck',0.001,'#D9B46A','Micro Bronze Glint']]
       ],
-      refPaths: [
-        '8/80/%27David%27_by_Michelangelo_Fir_JBU002.jpg/400px-%27David%27_by_Michelangelo_Fir_JBU002.jpg',
-        '5/52/The_Thinker%2C_Musee_Rodin.jpg/400px-The_Thinker%2C_Musee_Rodin.jpg',
-        '3/33/Venus_de_Milo_-_Louvre_MJ1278.jpg/400px-Venus_de_Milo_-_Louvre_MJ1278.jpg',
-        '1/1e/Nefertiti_bust_-_bonn_2009.jpg/400px-Nefertiti_bust_-_bonn_2009.jpg',
-        '3/3c/Ghiberti_Gates_of_Paradise.jpg/400px-Ghiberti_Gates_of_Paradise.jpg'
+      refFiles: [
+        "'David' by Michelangelo Fir JBU002.jpg",
+        'The Thinker, Musee Rodin.jpg',
+        'Venus de Milo - Louvre MJ1278.jpg',
+        'Nefertiti bust - bonn 2009.jpg',
+        'Ghiberti Gates of Paradise.jpg'
       ]
     },
     'Renaissance & Baroque': {
@@ -870,12 +918,12 @@
         [['Umber Ground',44.999,'#3B2D20','Raw Umber Ground'],['Ochre Ochre',25,'#B58944','Yellow Ochre'],['Crimson Lake',16,'#9E322B','Madder & Vermilion'],['Slate Blue',14,'#425C7A','Azurite & Slate'],['Lake Accent',0.001,'#E05A47','Micro Vermilion Accent']],
         [['Warm Plaster',41.999,'#C9B698','Ochre Ground'],['Dark Drape',28,'#26201A','Bone Black & Umber'],['Linen Ivory',18,'#E2DAC8','Lead White'],['Verdigris',12,'#4F6E5C','Terre Verte'],['Gold Highlight',0.001,'#E6B93C','Micro Gold Highlight']]
       ],
-      refPaths: [
-        'e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/400px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
-        '0/0f/1665_Girl_with_a_Pearl_Earring.jpg/400px-1665_Girl_with_a_Pearl_Earring.jpg',
-        '5/5a/The_Night_Watch_-_HD.jpg/480px-The_Night_Watch_-_HD.jpg',
-        '3/33/Van_Eyck_-_Arnolfini_Portrait.jpg/400px-Van_Eyck_-_Arnolfini_Portrait.jpg',
-        '2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg/400px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg'
+      refFiles: [
+        'Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg',
+        '1665 Girl with a Pearl Earring.jpg',
+        'The Night Watch - HD.jpg',
+        'Van Eyck - Arnolfini Portrait.jpg',
+        'Johannes Vermeer - Het melkmeisje - Google Art Project.jpg'
       ]
     },
     'Romanticism & Realism': {
@@ -888,12 +936,12 @@
         [['Foliage Green',39.999,'#3D5936','Chrome & Sap Green'],['Mist Sky',30,'#9FB2C2','Lead White & Cobalt'],['Earth Ochre',18,'#9C7A4C','Raw Sienna & Ochre'],['Terracotta',12,'#8C4332','Venetian Red'],['Signal Flecks',0.001,'#D95338','Micro Signal Pigment']],
         [['Storm Slate',45.999,'#2D333B','Prussian & Lampblack'],['Warm Horizon',26,'#C79652','Naples & Ochre'],['Sea Teal',16,'#3E5E63','Viridian & Slate'],['Accent Red',12,'#A8382B','Vermilion Accent'],['Foam Glint',0.001,'#F4F6F8','Micro Spray Highlight']]
       ],
-      refPaths: [
-        'b/b9/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg/400px-Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg',
-        '3/30/The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg/480px-The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg',
-        '5/5e/John_Constable_-_The_Hay_Wain_%281821%29.jpg/480px-John_Constable_-_The_Hay_Wain_%281821%29.jpg',
-        '1/1f/Jean-Fran%C3%A7ois_Millet_-_Gleaners_-_Google_Art_Project_2.jpg/480px-Jean-Fran%C3%A7ois_Millet_-_Gleaners_-_Google_Art_Project_2.jpg',
-        'f/fd/El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_in_Google_Earth.jpg/480px-El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_in_Google_Earth.jpg'
+      refFiles: [
+        'Caspar David Friedrich - Wanderer above the sea of fog.jpg',
+        'The Fighting Temeraire, JMW Turner, National Gallery.jpg',
+        'John Constable - The Hay Wain (1821).jpg',
+        'Jean-François Millet - Gleaners - Google Art Project 2.jpg',
+        'El Tres de Mayo, by Francisco de Goya, from Prado in Google Earth.jpg'
       ]
     },
     'Impressionism & Post': {
@@ -906,12 +954,12 @@
         [['Sky Azure',39.999,'#6A96BD','Cerulean & Cobalt'],['Meadow Green',28,'#587A47','Viridian & Chrome'],['Sunlit Cream',18,'#EAE3CF','Lead White & Naples'],['Coral Accent',14,'#D46A58','Vermilion & Rose'],['Sun Spark',0.001,'#F7D43B','Micro Cadmium Spark']],
         [['Violet Shade',35.999,'#565275','Cobalt Violet & Blue'],['Golden Sun',28,'#E2B43B','Cadmium Yellow'],['Emerald Leaf',22,'#3F6E4E','Viridian Green'],['Rose Blossom',14,'#D98A92','Rose Madder'],['Cobalt Dot',0.001,'#2563EB','Micro Cobalt Dot']]
       ],
-      refPaths: [
-        'e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/480px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg',
-        '4/46/Vincent_Willem_van_Gogh_127.jpg/400px-Vincent_Willem_van_Gogh_127.jpg',
-        'a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/480px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg',
-        '2/21/Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg/400px-Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg',
-        '6/68/Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg/480px-Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg'
+      refFiles: [
+        'Van Gogh - Starry Night - Google Art Project.jpg',
+        'Vincent Willem van Gogh 127.jpg',
+        'Claude Monet - Water Lilies - 1906, Ryerson.jpg',
+        'Vincent Willem van Gogh - Cafe Terrace at Night (Yorck).jpg',
+        'Vincent van Gogh - Almond blossom - Google Art Project.jpg'
       ]
     },
     'Modern & Abstract': {
@@ -924,12 +972,12 @@
         [['Primary Yellow',33.999,'#E8C531','Cadmium Yellow'],['Primary Blue',26,'#1E4482','Ultramarine & Cobalt'],['Primary Red',22,'#D13124','Cadmium Red'],['Canvas Ground',18,'#EAE5D8','Titanium White'],['Anchor Dot',0.001,'#111111','Micro Pitch Anchor']],
         [['Charcoal Plane',41.999,'#1D2024','Ivory & Lampblack'],['Ochre Block',26,'#C79442','Yellow Ochre'],['Teal Accent',18,'#2E6F73','Viridian & Cyan'],['Coral Form',14,'#D45A4A','Vermilion Coral'],['Gold Pip',0.001,'#FACC15','Micro Gold Pip']]
       ],
-      refPaths: [
-        'a/a4/Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg/400px-Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg',
-        '4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg/400px-The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg',
-        '2/25/Franz_Marc_005.jpg/400px-Franz_Marc_005.jpg',
-        'b/b4/Vassily_Kandinsky%2C_1925_-_Yellow-Red-Blue.jpg/480px-Vassily_Kandinsky%2C_1925_-_Yellow-Red-Blue.jpg',
-        'c/cc/Edward_Hopper%2C_Nighthawks_%281942%29%2C_Google_Art_Project.jpg/480px-Edward_Hopper%2C_Nighthawks_%281942%29%2C_Google_Art_Project.jpg'
+      refFiles: [
+        'Piet Mondriaan, 1930 - Mondrian Composition II in Red, Blue, and Yellow.jpg',
+        'The Kiss - Gustav Klimt - Google Cultural Institute.jpg',
+        'Franz Marc 005.jpg',
+        'Vassily Kandinsky, 1925 - Yellow-Red-Blue.jpg',
+        'Edward Hopper, Nighthawks (1942), Google Art Project.jpg'
       ]
     },
     'East Asian & Decorative': {
@@ -942,20 +990,23 @@
         [['Washi Cream',45.999,'#DFD5BF','Aged Mulberry Paper'],['Prussian & Indigo',28,'#23466E','Indigo & Prussian'],['Verdigris & Moss',14,'#4A6B52','Malachite & Moss'],['Vermilion Seal',12,'#B83B2B','Cinnabar Seal Red'],['Seal Micro',0.001,'#FF3B1F','Micro Cinnabar Stamp']],
         [['Sumi & Slate',47.999,'#2E3338','Pine Soot & Slate'],['Warm Ochre',26,'#B88D4A','Ochre & Persimmon'],['Ivory Ground',16,'#E8E2D2','Unbleached Ground'],['Cobalt Accent',10,'#2B568C','Cobalt Mineral'],['Crimson Flecks',0.001,'#C83228','Micro Crimson Flecks']]
       ],
-      refPaths: [
-        'a/a5/Tsunami_by_hokusai_19th_century.jpg/480px-Tsunami_by_hokusai_19th_century.jpg',
-        '5/5d/Red_Fuji_southern_wind_clear_morning.jpg/480px-Red_Fuji_southern_wind_clear_morning.jpg',
-        '9/9a/Qian_Xuan_-_Early_Autumn.jpg/480px-Qian_Xuan_-_Early_Autumn.jpg',
-        'b/b6/Albrecht_D%C3%BCrer_-_Melencolia_I_%281514%29.jpg/400px-Albrecht_D%C3%BCrer_-_Melencolia_I_%281514%29.jpg',
-        '5/56/Peacock_Room_-_Freer_Gallery_of_Art.jpg/480px-Peacock_Room_-_Freer_Gallery_of_Art.jpg'
+      refFiles: [
+        'Tsunami by hokusai 19th century.jpg',
+        'Red Fuji southern wind clear morning.jpg',
+        'Qian Xuan - Early Autumn.jpg',
+        'Albrecht Dürer - Melencolia I (1514).jpg',
+        'Peacock Room - Freer Gallery of Art.jpg'
       ]
     }
   };
 
+  /**
+   * Assembles all 600 catalog works (100 per category) with normalized 100% slice totals.
+   */
   function buildAll600Works() {
     const byCat = new Map(CATEGORIES.map(c => [c, []]));
     ANCHORS.forEach(item => {
-      const [id, name, cat, makerAndDate, medium, collection, note, colors, tag, thumbPath] = item;
+      const [id, name, cat, makerAndDate, medium, collection, note, colors, tag, commonsFile] = item;
       byCat.get(cat).push({
         code: id,
         name,
@@ -966,7 +1017,8 @@
         officialColorNote: `${note} (Public domain reference)`.trim(),
         colors,
         tag: tag || 'standard',
-        imageUrl: thumbPath ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${thumbPath}` : ''
+        commonsFile: commonsFile || '',
+        imageUrl: commonsFile ? buildCommonsFilePathUrl(commonsFile, 640) : ''
       });
     });
 
@@ -988,7 +1040,7 @@
         const microPct = microEntry ? microEntry[1] : 0;
         const majorEntries = palBase.filter(c => !(c[1] > 0 && c[1] < 1));
 
-        let cols = majorEntries.map(([lbl, pct, hex, shade], sIdx) => {
+        const cols = majorEntries.map(([lbl, pct, hex, shade], sIdx) => {
           const adjPct = sIdx === 0
             ? Math.max(20, pct - shift * 2)
             : sIdx === 1
@@ -1006,8 +1058,8 @@
         cols[0][1] = Number(Math.max(1, cols[0][1] + diff).toFixed(6));
 
         const code = `${cfg.prefix}${String(seq).padStart(3, '0')}`;
-        const name = `${maker.split(' ')[0]} ${subj} #${seq}`;
-        const refThumb = cfg.refPaths[idx % cfg.refPaths.length];
+        const name = `${maker.split(' ')[0]} ${subj.trim()} #${seq}`;
+        const commonsFile = cfg.refFiles[idx % cfg.refFiles.length];
         list.push({
           code,
           name,
@@ -1018,7 +1070,8 @@
           officialColorNote: `Public-domain archival catalog entry (${code}) in ${cat} — ${medium}, housed at ${coll}. All HEX colours represented, including sub-percent accents.`,
           colors: cols,
           tag: idx % 3 === 0 ? 'nocturne' : (idx % 3 === 1 ? 'primary' : 'micro'),
-          imageUrl: refThumb ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${refThumb}` : ''
+          commonsFile,
+          imageUrl: commonsFile ? buildCommonsFilePathUrl(commonsFile, 640) : ''
         });
         seq += 1;
       }
@@ -1282,6 +1335,10 @@
     return pick;
   }
 
+  /**
+   * Renders the SVG pie chart to true scale or in a fanned-out view so micro-HEX slices
+   * are clickable and inspectable without revealing percentages until solved/hinted.
+   */
   function drawPie(targetEl, work, includePct = false, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
@@ -1345,6 +1402,9 @@
     targetEl.innerHTML = `<svg viewBox="0 0 100 100" aria-label="Artwork colour pie">${paths}</svg>`;
   }
 
+  /**
+   * Renders a high-DPI PNG composite card containing the pie chart and full HEX legend.
+   */
   function renderCompositeChartDataUrl(work, showPercentages = true, exploded = false) {
     const cols = work.colors;
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
@@ -1992,6 +2052,22 @@
     renderAtlas(nextWork.code);
   }
 
+  /**
+   * Renders a fallback proportional palette plate when a remote image cannot be loaded.
+   */
+  function renderFallbackPlate(plateEl, work) {
+    const cols = work.colors || [];
+    const total = cols.reduce((acc, c) => acc + Math.max(0.01, Number(c[1])), 0) || 100;
+    plateEl.innerHTML = cols.map(([lbl, pct, hex]) => {
+      const flexBasis = Math.max(8, (Number(pct) / total) * 100);
+      return `<div class="fallback-plate-seg" style="flex:${flexBasis} 1 0;background:${hex};" title="${lbl} ${hex} (${formatPct(pct)})">${flexBasis >= 16 ? hex : ''}</div>`;
+    }).join('');
+  }
+
+  /**
+   * Renders the Atlas view with side-by-side reference image (using approved Special:FilePath?width=640,
+   * automatic fallback to ?width=320, and palette-plate fallback) plus full HEX composite chart.
+   */
   function renderAtlas(forcedCode = null) {
     const list = getFilteredAtlasList();
     const sel = document.getElementById('atlasSelect');
@@ -2008,28 +2084,46 @@
     const artImg = document.getElementById('atlasArtworkImg');
     const artFallback = document.getElementById('atlasArtworkFallback');
     const fallbackText = document.getElementById('atlasFallbackText');
+    const fallbackPlate = document.getElementById('atlasFallbackPlate');
     const searchLink = document.getElementById('atlasSearchLink');
     const openSourceLink = document.getElementById('atlasOpenSourceLink');
+    const directFileLink = document.getElementById('atlasDirectFileLink');
     const imgCaption = document.getElementById('atlasImageCaption');
 
     const commonsSearchUrl = `https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(chosen.name + ' ' + chosen.capital.split('(')[0].trim())}`;
-    searchLink.href = commonsSearchUrl;
-    openSourceLink.href = chosen.imageUrl || commonsSearchUrl;
-    imgCaption.textContent = `${chosen.code} · Reference Picture (${chosen.currency})`;
+    const filePageUrl = buildCommonsFilePageUrl(chosen.commonsFile);
+    const url640 = chosen.commonsFile ? buildCommonsFilePathUrl(chosen.commonsFile, 640) : '';
+    const url320 = chosen.commonsFile ? buildCommonsFilePathUrl(chosen.commonsFile, 320) : '';
 
-    if (chosen.imageUrl) {
+    searchLink.href = commonsSearchUrl;
+    openSourceLink.href = filePageUrl;
+    directFileLink.href = url640 || filePageUrl;
+    imgCaption.textContent = `${chosen.code} · Reference Picture (${chosen.currency})`;
+    renderFallbackPlate(fallbackPlate, chosen);
+
+    if (url640) {
+      let triedFallback320 = false;
       artImg.classList.remove('hidden');
       artFallback.classList.add('hidden');
-      fallbackText.textContent = `${chosen.name} — reference image could not load.`;
+      fallbackText.textContent = `${chosen.name} — reference image unavailable offline or blocked; showing palette plate.`;
+      artImg.onload = () => {
+        artImg.classList.remove('hidden');
+        artFallback.classList.add('hidden');
+      };
       artImg.onerror = () => {
+        if (!triedFallback320 && url320) {
+          triedFallback320 = true;
+          artImg.src = url320;
+          return;
+        }
         artImg.classList.add('hidden');
         artFallback.classList.remove('hidden');
       };
-      artImg.src = chosen.imageUrl;
+      artImg.src = url640;
     } else {
       artImg.classList.add('hidden');
       artFallback.classList.remove('hidden');
-      fallbackText.textContent = `No direct image URL stored for ${chosen.name}.`;
+      fallbackText.textContent = `No Wikimedia file linked for ${chosen.name}; showing palette plate.`;
     }
 
     const compositeDataUrl = renderCompositeChartDataUrl(chosen, true, state.pieExploded);
