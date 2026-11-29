@@ -51,7 +51,7 @@
 
   .wrap {
     width: 100%;
-    max-width: 740px;
+    max-width: 760px;
     margin: 0 auto;
     min-height: 100dvh;
     padding: max(6px, env(safe-area-inset-top)) clamp(8px, 2.2vw, 18px) max(8px, env(safe-area-inset-bottom));
@@ -62,7 +62,7 @@
   }
 
   @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .wrap { max-width: 1120px; }
+    .wrap { max-width: 1140px; }
   }
 
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -243,78 +243,77 @@
   .stage-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; justify-content: space-between; }
   .stage-controls { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
-  /* Pie + Callout Leader Lines Stage */
+  /* Radial Around-the-Pie Callout Stage with SVG Leader Lines */
   .pie-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     flex: 1 1 auto;
-    padding: 2px 0;
+    padding: 4px 0;
     gap: 6px;
     min-width: 0;
-  }
-
-  .pie-callout-stage {
     width: 100%;
-    display: grid;
-    grid-template-columns: minmax(185px, 265px) minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
   }
 
-  .pie-callout-stage.no-callout {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-
-  @media (max-width: 640px) {
-    .pie-callout-stage {
-      grid-template-columns: 1fr;
-      justify-items: center;
-    }
-  }
-
-  .pie-visual-wrap {
+  .radial-pie-arena {
     position: relative;
+    width: 100%;
+    max-width: 580px;
+    min-height: 250px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 100%;
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .radial-pie-arena.has-radial-callouts {
+      min-height: 360px;
+    }
+  }
+
+  .pie-center-wrap {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .pie-box {
-    width: clamp(190px, min(40dvh, 58vw), 265px);
-    height: clamp(190px, min(40dvh, 58vw), 265px);
+    width: clamp(168px, min(33dvh, 46vw), 214px);
+    height: clamp(168px, min(33dvh, 46vw), 214px);
     border-radius: 999px;
     padding: 5px;
     background: var(--pie-ring);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    border: 2px solid transparent;
-    transition: width 0.15s ease, height 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
-    position: relative;
-    z-index: 2;
+    border: 2px solid rgba(148, 163, 184, 0.18);
+    transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
   }
 
-  .pie-box:hover { border-color: rgba(56, 189, 248, 0.55); }
-  .pie-box:active { transform: scale(0.985); }
-  .pie-box.exploded { border-color: var(--mint); }
+  .pie-box:hover { border-color: rgba(56, 189, 248, 0.65); }
+  .pie-box:active { transform: scale(0.98); }
+  .pie-box.exploded {
+    border-color: var(--mint);
+    box-shadow: 0 0 0 4px rgba(134, 239, 172, 0.12), 0 14px 34px rgba(0, 0, 0, 0.55);
+  }
 
   @media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
     .stage-body {
       display: grid;
-      grid-template-columns: minmax(420px, 1.45fr) minmax(300px, 1fr);
+      grid-template-columns: minmax(460px, 1.45fr) minmax(290px, 1fr);
       align-items: center;
-      gap: 18px;
+      gap: 16px;
     }
     .pie-box {
-      width: clamp(200px, min(52dvh, 24vw), 270px);
-      height: clamp(200px, min(52dvh, 24vw), 270px);
+      width: clamp(174px, min(34dvh, 18vw), 218px);
+      height: clamp(174px, min(34dvh, 18vw), 218px);
     }
   }
 
@@ -322,105 +321,117 @@
 
   .pie-slice-shape {
     cursor: pointer;
-    transition: opacity 0.14s ease, filter 0.14s ease;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, filter 0.15s ease;
   }
   .pie-slice-shape.highlighted {
-    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
   }
   .pie-slice-shape.dimmed {
-    opacity: 0.45;
+    opacity: 0.42;
   }
 
-  /* Side Callout List with SVG Leader Lines */
-  .callout-panel {
+  /* Desktop/Tablet radial perimeter layer + responsive around-chart ring */
+  .radial-leader-overlay {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    min-width: 0;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+  }
+
+  .radial-callout-pill {
+    position: relative;
+    z-index: 3;
     background: var(--surface-2);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 6px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    position: relative;
-  }
-
-  .callout-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 0.6rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    font-weight: 800;
-  }
-
-  .callout-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-height: 290px;
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-
-  .callout-item {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) auto;
+    border-radius: 9px;
+    padding: 4px 7px;
+    display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 4px 6px;
+    font-size: 0.64rem;
+    line-height: 1.15;
     cursor: pointer;
-    transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+    max-width: 185px;
   }
 
-  .callout-item:hover,
-  .callout-item.active {
+  .radial-callout-pill:hover,
+  .radial-callout-pill.active {
     border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.08);
+    background: rgba(56, 189, 248, 0.14);
+    transform: scale(1.03);
   }
 
-  .callout-connector-svg {
-    width: 38px;
-    height: 20px;
-    display: block;
-    overflow: visible;
-    flex-shrink: 0;
+  @media (min-width: 640px) {
+    .radial-callout-pill.positioned {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+    .radial-callout-pill.positioned:hover,
+    .radial-callout-pill.positioned.active {
+      transform: translate(-50%, -50%) scale(1.04);
+    }
   }
 
-  .callout-swatch-info {
+  .radial-mobile-ring {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 5px;
-    min-width: 0;
+    width: 100%;
+    z-index: 3;
   }
 
-  .callout-shade-name {
-    font-size: 0.68rem;
+  @media (min-width: 640px) {
+    .radial-mobile-ring {
+      display: none;
+    }
+  }
+
+  .radial-desktop-ring {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .radial-desktop-ring {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .radial-desktop-ring .radial-callout-pill {
+      pointer-events: auto;
+    }
+  }
+
+  .pill-shade {
     font-weight: 700;
     color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 92px;
   }
 
-  .callout-hex-tag {
-    font-size: 0.61rem;
-    font-weight: 700;
-    color: var(--muted);
+  .pill-hex {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.59rem;
+    color: var(--muted);
+    white-space: nowrap;
   }
 
-  .callout-pct-val {
-    font-size: 0.66rem;
+  .pill-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.62rem;
     font-weight: 800;
     color: var(--mint);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     white-space: nowrap;
   }
 
@@ -511,7 +522,7 @@
 
   .swatch-row { display: flex; flex-wrap: wrap; gap: 5px; }
   .swatch { display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; font-weight: 600; }
-  .dot { width: 8px; height: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.45); flex-shrink: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5); flex-shrink: 0; }
 
   .atlas-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .atlas-nav-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -879,19 +890,15 @@
 
     <div class="stage-body">
       <div class="pie-stage">
-        <div id="pieCalloutStage" class="pie-callout-stage no-callout">
-          <div class="pie-visual-wrap">
-            <div id="pieContainer" class="pie-box" role="button" tabindex="0" aria-label="Click pie chart to fan out all HEX slices"></div>
+        <div id="radialArena" class="radial-pie-arena">
+          <svg id="radialLeaderSvg" class="radial-leader-overlay hidden" aria-hidden="true"></svg>
+          <div id="radialDesktopRing" class="radial-desktop-ring hidden" aria-label="Colours arranged around the pie chart"></div>
+          <div class="pie-center-wrap">
+            <div id="pieContainer" class="pie-box" role="button" tabindex="0" aria-label="Click pie chart to explode slices outward"></div>
           </div>
-          <aside id="calloutPanel" class="callout-panel hidden" aria-label="Every artwork colour with leader lines to pie slices">
-            <div class="callout-header">
-              <span>All Colours &amp; Slice Links</span>
-              <span id="calloutCount">0 shades</span>
-            </div>
-            <div id="calloutRows" class="callout-rows"></div>
-          </aside>
+          <div id="radialMobileRing" class="radial-mobile-ring hidden" aria-label="Colours around the pie chart"></div>
         </div>
-        <div id="pieInspectHint" class="pie-caption">Click pie to fan out all HEX slices</div>
+        <div id="pieInspectHint" class="pie-caption">Click pie to explode slices outward</div>
       </div>
 
       <div class="stage-controls">
@@ -905,7 +912,7 @@
 
         <div class="hint-row">
           <button id="hint5050" class="hint-chip" type="button">50/50</button>
-          <button id="hintPct" class="hint-chip" type="button">Show percentages &amp; lines</button>
+          <button id="hintPct" class="hint-chip" type="button">Show percentages &amp; callouts</button>
         </div>
 
         <div class="bottom-step-bar" aria-label="Back and next work controls">
@@ -979,7 +986,7 @@
           <div class="atlas-composite-card">
             <img id="atlasCompositeImg" class="atlas-composite-img" alt="Artwork colour pie chart with shade names, hex values, and exact percentages">
             <div class="atlas-composite-bar">
-              <span id="atlasPieModeLabel" class="atlas-pie-label">Click chart to toggle slice fan · All HEX values included</span>
+              <span id="atlasPieModeLabel" class="atlas-pie-label">Click chart to toggle slice explosion · All HEX values included</span>
               <a id="atlasDownloadImg" class="btn" download="culturepie-art.png">Save PNG</a>
             </div>
             <div id="atlasColourRoster" class="atlas-colour-roster" aria-label="Complete colour shade names and HEX values"></div>
@@ -1412,9 +1419,6 @@
       .trim();
   }
 
-  /**
-   * Formats percentages cleanly without rounding away ultra-tiny fractions like 0.000001%.
-   */
   function formatPct(pct) {
     const n = Number(pct);
     if (!Number.isFinite(n)) return '0%';
@@ -1525,18 +1529,18 @@
   }
 
   /**
-   * Computes slice geometry metadata so both the pie SVG and the side callout panel
-   * share exact slice centers, angles, and leader-line endpoints—even for 0.000001% slices.
+   * Computes slice geometry with outward explosion displacement and angular separation
+   * so individual slices (including ultra-tiny 0.000001% slices) stand apart clearly.
    */
   function computeSliceGeometry(work, exploded = state.pieExploded) {
     const cols = activeColors(work);
     const total = cols.reduce((acc, c) => acc + Number(c[1]), 0) || 100;
     const cx = 50, cy = 50;
-    const r = exploded ? 36 : 46;
+    const r = exploded ? 31 : 46;
 
     let weights;
     if (exploded) {
-      const minFrac = 0.05;
+      const minFrac = 0.065;
       const rawFracs = cols.map(c => Math.max(0, Number(c[1]) / total));
       const boosted = rawFracs.map(f => Math.max(minFrac, f));
       const bSum = boosted.reduce((a, b) => a + b, 0);
@@ -1545,16 +1549,19 @@
       weights = cols.map(c => Math.max(0, Number(c[1]) / total));
     }
 
+    const gapRad = exploded ? 0.045 : 0;
     let angle = -Math.PI / 2;
+
     return cols.map(([label, pct, hex, shadeName], idx) => {
       const frac = weights[idx];
-      const sweep = frac * Math.PI * 2;
-      const start = angle;
-      const end = angle + sweep;
+      const rawSweep = frac * Math.PI * 2;
+      const sweep = Math.max(0.03, rawSweep - gapRad);
+      const start = angle + (exploded ? gapRad / 2 : 0);
+      const end = start + sweep;
       const mid = start + sweep / 2;
-      const offset = exploded ? 5.2 : 0;
-      const ox = cx + offset * Math.cos(mid);
-      const oy = cy + offset * Math.sin(mid);
+      const explodeDist = exploded ? 9.5 : 0;
+      const ox = cx + explodeDist * Math.cos(mid);
+      const oy = cy + explodeDist * Math.sin(mid);
 
       const x1 = ox + r * Math.cos(start);
       const y1 = oy + r * Math.sin(start);
@@ -1562,17 +1569,16 @@
       const y2 = oy + r * Math.sin(end);
       const large = sweep > Math.PI ? 1 : 0;
 
-      const d = frac >= 0.999
+      const d = !exploded && frac >= 0.999
         ? `M ${ox} ${oy - r} A ${r} ${r} 0 1 1 ${ox - 0.01} ${oy - r} Z`
         : `M ${ox} ${oy} L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`;
 
-      // Anchor point near the outer rim of the slice for leader lines
-      const rimX = ox + r * 0.86 * Math.cos(mid);
-      const rimY = oy + r * 0.86 * Math.sin(mid);
-      const lx = ox + r * 0.6 * Math.cos(mid);
-      const ly = oy + r * 0.6 * Math.sin(mid);
+      const rimX = ox + r * 0.92 * Math.cos(mid);
+      const rimY = oy + r * 0.92 * Math.sin(mid);
+      const lx = ox + r * 0.62 * Math.cos(mid);
+      const ly = oy + r * 0.62 * Math.sin(mid);
 
-      angle = end;
+      angle += rawSweep;
       return {
         idx,
         label,
@@ -1593,7 +1599,10 @@
   function setHighlightedSlice(idxOrNull) {
     state.highlightedSliceIndex = idxOrNull;
     const pieEl = document.getElementById('pieContainer');
-    const rowsEl = document.getElementById('calloutRows');
+    const desktopRing = document.getElementById('radialDesktopRing');
+    const mobileRing = document.getElementById('radialMobileRing');
+    const leaderSvg = document.getElementById('radialLeaderSvg');
+
     if (pieEl) {
       pieEl.querySelectorAll('.pie-slice-shape').forEach(pathEl => {
         const sIdx = Number(pathEl.getAttribute('data-slice-idx'));
@@ -1601,10 +1610,21 @@
         pathEl.classList.toggle('dimmed', idxOrNull !== null && idxOrNull !== sIdx);
       });
     }
-    if (rowsEl) {
-      rowsEl.querySelectorAll('.callout-item').forEach(rowEl => {
-        const sIdx = Number(rowEl.getAttribute('data-slice-idx'));
-        rowEl.classList.toggle('active', idxOrNull === sIdx);
+    [desktopRing, mobileRing].forEach(ring => {
+      if (!ring) return;
+      ring.querySelectorAll('.radial-callout-pill').forEach(pill => {
+        const sIdx = Number(pill.getAttribute('data-slice-idx'));
+        pill.classList.toggle('active', idxOrNull === sIdx);
+      });
+    });
+    if (leaderSvg) {
+      leaderSvg.querySelectorAll('[data-leader-idx]').forEach(el => {
+        const lIdx = Number(el.getAttribute('data-leader-idx'));
+        const isHi = idxOrNull === lIdx;
+        el.setAttribute('opacity', idxOrNull === null ? '0.85' : (isHi ? '1' : '0.22'));
+        if (el.tagName === 'polyline') {
+          el.setAttribute('stroke-width', isHi ? '2.6' : '1.6');
+        }
       });
     }
   }
@@ -1613,13 +1633,13 @@
     const slices = computeSliceGeometry(work, exploded);
 
     const paths = slices.map(s => {
-      const showSliceText = (includePct || state.colorblind) && (s.frac >= 0.065 || exploded);
+      const showSliceText = (includePct || state.colorblind) && (s.frac >= 0.085 || exploded);
       const sliceLabelText = includePct
         ? `${formatPct(s.pct)}`
         : (state.colorblind ? s.hex.replace('#', '') : '');
 
       const textTag = showSliceText && sliceLabelText
-        ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '5.2' : '6.2'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${sliceLabelText}</text>`
+        ? `<text x="${s.lx.toFixed(1)}" y="${s.ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${exploded ? '4.8' : '6'}" font-weight="800" fill="#fff" stroke="#000" stroke-width="0.45">${sliceLabelText}</text>`
         : '';
 
       const titleAttr = `${s.shadeName} (${s.label}) · ${s.hex.toUpperCase()} · ${formatPct(s.pct)}`;
@@ -1629,7 +1649,7 @@
 
       return `<g>
         <title>${titleAttr}</title>
-        <path class="pie-slice-shape ${hiClass}" data-slice-idx="${s.idx}" d="${s.d}" fill="${s.hex}" stroke="#070d19" stroke-width="${exploded ? '1.1' : '0.8'}"/>
+        <path class="pie-slice-shape ${hiClass}" data-slice-idx="${s.idx}" d="${s.d}" fill="${s.hex}" stroke="#070d19" stroke-width="${exploded ? '1.3' : '0.8'}"/>
         ${textTag}
       </g>`;
     }).join('');
@@ -1649,56 +1669,137 @@
   }
 
   /**
-   * Renders EVERY colour of the artwork next to the pie chart when percentages are revealed,
-   * complete with crisp leader line connectors linking each callout card to its slice on the pie.
+   * Positions every artwork colour around the perimeter of the pie chart and draws
+   * SVG leader lines connecting each callout directly to its corresponding slice.
    */
-  function renderCalloutPanel(work, showCallouts, exploded = state.pieExploded) {
-    const stageEl = document.getElementById('pieCalloutStage');
-    const panelEl = document.getElementById('calloutPanel');
-    const rowsEl = document.getElementById('calloutRows');
-    const countEl = document.getElementById('calloutCount');
+  function renderRadialCallouts(work, showCallouts, exploded = state.pieExploded) {
+    const arenaEl = document.getElementById('radialArena');
+    const desktopRingEl = document.getElementById('radialDesktopRing');
+    const mobileRingEl = document.getElementById('radialMobileRing');
+    const leaderSvgEl = document.getElementById('radialLeaderSvg');
 
     if (!showCallouts) {
-      stageEl.classList.add('no-callout');
-      panelEl.classList.add('hidden');
-      rowsEl.innerHTML = '';
+      arenaEl.classList.remove('has-radial-callouts');
+      desktopRingEl.classList.add('hidden');
+      mobileRingEl.classList.add('hidden');
+      leaderSvgEl.classList.add('hidden');
+      desktopRingEl.innerHTML = '';
+      mobileRingEl.innerHTML = '';
+      leaderSvgEl.innerHTML = '';
       return;
     }
 
     const slices = computeSliceGeometry(work, exploded);
-    stageEl.classList.remove('no-callout');
-    panelEl.classList.remove('hidden');
-    countEl.textContent = `${slices.length} ${slices.length === 1 ? 'colour' : 'colours'}`;
+    arenaEl.classList.add('has-radial-callouts');
+    desktopRingEl.classList.remove('hidden');
+    mobileRingEl.classList.remove('hidden');
+    leaderSvgEl.classList.remove('hidden');
 
-    rowsEl.innerHTML = slices.map(s => {
-      const isActive = state.highlightedSliceIndex === s.idx;
-      const pctText = formatPct(s.pct);
-      // Leader line path from the left entry dock (x=2, y=10) to the slice rim indicator on the right (x=35, y=10)
-      const leaderSvg = `
-        <svg class="callout-connector-svg" viewBox="0 0 38 20" aria-hidden="true">
-          <polyline points="2,10 20,10 33,10" fill="none" stroke="${s.hex}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="34" cy="10" r="3" fill="${s.hex}" stroke="#f8fafc" stroke-width="1.1"/>
-        </svg>`;
-
+    // Mobile ring: compact pills arranged around the chart
+    mobileRingEl.innerHTML = slices.map(s => {
+      const pctStr = formatPct(s.pct);
       return `
-        <div class="callout-item ${isActive ? 'active' : ''}" data-slice-idx="${s.idx}" title="${s.shadeName} · ${s.hex.toUpperCase()} · ${pctText}">
-          ${leaderSvg}
-          <div class="callout-swatch-info">
-            <span class="dot" style="background:${s.hex}"></span>
-            <span class="callout-shade-name">${s.shadeName}</span>
-            <span class="callout-hex-tag">${s.hex.toUpperCase()}</span>
-          </div>
-          <span class="callout-pct-val">${pctText}</span>
-        </div>`;
+        <button type="button" class="radial-callout-pill ${state.highlightedSliceIndex === s.idx ? 'active' : ''}" data-slice-idx="${s.idx}" style="border-color:${s.hex}88;">
+          <span class="dot" style="background:${s.hex}"></span>
+          <span class="pill-shade">${s.shadeName}</span>
+          <span class="pill-hex">${s.hex.toUpperCase()}</span>
+          <span class="pill-pct">${pctStr}</span>
+        </button>`;
     }).join('');
 
-    rowsEl.querySelectorAll('.callout-item').forEach(itemEl => {
-      const sIdx = Number(itemEl.getAttribute('data-slice-idx'));
-      itemEl.addEventListener('pointerenter', () => setHighlightedSlice(sIdx));
-      itemEl.addEventListener('pointerleave', () => setHighlightedSlice(null));
-      itemEl.addEventListener('click', () => {
-        setHighlightedSlice(state.highlightedSliceIndex === sIdx ? null : sIdx);
+    // Desktop/Tablet radial perimeter layout around the centered pie chart
+    const count = slices.length;
+    const pillsHtml = slices.map((s, idx) => {
+      // Distribute evenly around a full perimeter ellipse so even tiny slices get clean radial seats
+      const theta = -Math.PI / 2 + (idx / count) * Math.PI * 2;
+      const rxPct = 37;
+      const ryPct = 39;
+      const xPct = 50 + rxPct * Math.cos(theta);
+      const yPct = 50 + ryPct * Math.sin(theta);
+      const pctStr = formatPct(s.pct);
+
+      return `
+        <button type="button"
+          class="radial-callout-pill positioned ${state.highlightedSliceIndex === s.idx ? 'active' : ''}"
+          data-slice-idx="${s.idx}"
+          data-theta="${theta.toFixed(5)}"
+          data-slice-mid="${s.mid.toFixed(5)}"
+          style="left:${xPct.toFixed(2)}%;top:${yPct.toFixed(2)}%;border-color:${s.hex}99;">
+          <span class="dot" style="background:${s.hex}"></span>
+          <span class="pill-shade">${s.shadeName}</span>
+          <span class="pill-hex">${s.hex.toUpperCase()}</span>
+          <span class="pill-pct">${pctStr}</span>
+        </button>`;
+    }).join('');
+
+    desktopRingEl.innerHTML = pillsHtml;
+
+    // Bind hover/click interactions on all pills
+    [desktopRingEl, mobileRingEl].forEach(ring => {
+      ring.querySelectorAll('.radial-callout-pill').forEach(pill => {
+        const sIdx = Number(pill.getAttribute('data-slice-idx'));
+        pill.addEventListener('pointerenter', () => setHighlightedSlice(sIdx));
+        pill.addEventListener('pointerleave', () => setHighlightedSlice(null));
+        pill.addEventListener('click', () => {
+          setHighlightedSlice(state.highlightedSliceIndex === sIdx ? null : sIdx);
+        });
       });
+    });
+
+    // Compute exact pixel leader lines from each slice rim on the pie to its radial callout pill
+    requestAnimationFrame(() => {
+      const arenaRect = arenaEl.getBoundingClientRect();
+      const pieEl = document.getElementById('pieContainer');
+      if (!arenaRect.width || !arenaRect.height || !pieEl) return;
+
+      const pieRect = pieEl.getBoundingClientRect();
+      const pieCenterX = pieRect.left - arenaRect.left + pieRect.width / 2;
+      const pieCenterY = pieRect.top - arenaRect.top + pieRect.height / 2;
+      const pieRadiusPx = (pieRect.width / 2) * (exploded ? 0.84 : 0.9);
+
+      leaderSvgEl.setAttribute('viewBox', `0 0 ${Math.round(arenaRect.width)} ${Math.round(arenaRect.height)}`);
+
+      const pillEls = [...desktopRingEl.querySelectorAll('.radial-callout-pill')];
+      const svgLines = pillEls.map(pill => {
+        const sIdx = Number(pill.getAttribute('data-slice-idx'));
+        const sliceMid = Number(pill.getAttribute('data-slice-mid'));
+        const s = slices[sIdx];
+        if (!s) return '';
+
+        const pillRect = pill.getBoundingClientRect();
+        const pillCx = pillRect.left - arenaRect.left + pillRect.width / 2;
+        const pillCy = pillRect.top - arenaRect.top + pillRect.height / 2;
+
+        // Point on the slice perimeter
+        const explodeShiftPx = exploded ? pieRect.width * 0.095 : 0;
+        const sx = pieCenterX + explodeShiftPx * Math.cos(sliceMid) + pieRadiusPx * Math.cos(sliceMid);
+        const sy = pieCenterY + explodeShiftPx * Math.sin(sliceMid) + pieRadiusPx * Math.sin(sliceMid);
+
+        // Edge of callout pill closest to the pie center
+        const dx = pieCenterX - pillCx;
+        const dy = pieCenterY - pillCy;
+        const halfW = pillRect.width / 2;
+        const halfH = pillRect.height / 2;
+        const scale = Math.min(
+          Math.abs(dx) > 0.01 ? halfW / Math.abs(dx) : 1,
+          Math.abs(dy) > 0.01 ? halfH / Math.abs(dy) : 1
+        );
+        const ex = pillCx + dx * Math.min(1, scale);
+        const ey = pillCy + dy * Math.min(1, scale);
+
+        const midX = (sx + ex) / 2;
+        const midY = (sy + ey) / 2;
+
+        return `
+          <polyline data-leader-idx="${sIdx}"
+            points="${sx.toFixed(1)},${sy.toFixed(1)} ${midX.toFixed(1)},${midY.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}"
+            fill="none" stroke="${s.hex}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+          <circle data-leader-idx="${sIdx}"
+            cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.2"
+            fill="${s.hex}" stroke="#f8fafc" stroke-width="1.1" opacity="0.9"/>`;
+      }).join('');
+
+      leaderSvgEl.innerHTML = svgLines;
     });
   }
 
@@ -1725,11 +1826,11 @@
 
     const cx = 114;
     const cy = height / 2;
-    const r = exploded ? 64 : 78;
+    const r = exploded ? 60 : 78;
 
     let weights;
     if (exploded) {
-      const minFrac = 0.05;
+      const minFrac = 0.065;
       const boosted = cols.map(c => Math.max(minFrac, Number(c[1]) / total));
       const bSum = boosted.reduce((a, b) => a + b, 0);
       weights = boosted.map(b => b / bSum);
@@ -1737,23 +1838,26 @@
       weights = cols.map(c => Math.max(0, Number(c[1]) / total));
     }
 
+    const gapRad = exploded ? 0.045 : 0;
     let angle = -Math.PI / 2;
 
     cols.forEach(([shortLbl, pct, hex], idx) => {
       const frac = weights[idx];
-      const sweep = frac * Math.PI * 2;
-      const end = angle + sweep;
-      const mid = angle + sweep / 2;
-      const offset = exploded ? 8 : 0;
+      const rawSweep = frac * Math.PI * 2;
+      const sweep = Math.max(0.03, rawSweep - gapRad);
+      const start = angle + (exploded ? gapRad / 2 : 0);
+      const end = start + sweep;
+      const mid = start + sweep / 2;
+      const offset = exploded ? 10 : 0;
       const ox = cx + offset * Math.cos(mid);
       const oy = cy + offset * Math.sin(mid);
 
       ctx.beginPath();
-      if (frac >= 0.999) {
+      if (!exploded && frac >= 0.999) {
         ctx.arc(ox, oy, r, 0, Math.PI * 2);
       } else {
         ctx.moveTo(ox, oy);
-        ctx.arc(ox, oy, r, angle, end, false);
+        ctx.arc(ox, oy, r, start, end, false);
         ctx.closePath();
       }
       ctx.fillStyle = hex;
@@ -1762,7 +1866,7 @@
       ctx.strokeStyle = '#070d19';
       ctx.stroke();
 
-      if (showPercentages && frac >= 0.075) {
+      if (showPercentages && frac >= 0.085) {
         const tx = ox + r * 0.6 * Math.cos(mid);
         const ty = oy + r * 0.6 * Math.sin(mid);
         ctx.font = 'bold 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
@@ -1774,7 +1878,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillText(formatPct(pct), tx, ty);
       }
-      angle = end;
+      angle += rawSweep;
     });
 
     const listX = 228;
@@ -2204,11 +2308,11 @@
       : `Seen ${state.seenOrder.length} work${state.seenOrder.length === 1 ? '' : 's'}`;
 
     drawPie(document.getElementById('pieContainer'), displayedWork, pctRevealed, state.pieExploded);
-    renderCalloutPanel(displayedWork, pctRevealed, state.pieExploded);
+    renderRadialCallouts(displayedWork, pctRevealed, state.pieExploded);
 
     document.getElementById('pieInspectHint').textContent = state.pieExploded
-      ? (pctRevealed ? 'Fanned view + leader lines active · Click pie to collapse' : 'Fanned view (all HEX slices visible, % hidden) · Click pie to collapse')
-      : (pctRevealed ? 'Leader lines active · Click pie to fan out slices' : 'Click pie to fan out slices');
+      ? (pctRevealed ? 'Exploded slices + radial callout lines · Click pie to collapse' : 'Exploded slices (all HEX slices separated, % hidden) · Click pie to collapse')
+      : (pctRevealed ? 'Radial callout lines around chart · Click pie to explode slices' : 'Click pie to explode slices outward');
 
     document.getElementById('hint5050').classList.toggle('used', state.usedHints.has('5050'));
     document.getElementById('hintPct').classList.toggle('used', state.usedHints.has('pct'));
@@ -2406,7 +2510,6 @@
     dlLink.href = compositeDataUrl;
     dlLink.download = `${chosen.code.toLowerCase()}-colour-chart.png`;
 
-    // Explicitly list every colour's exact shade/hue name and HEX value in the Atlas
     const rosterEl = document.getElementById('atlasColourRoster');
     rosterEl.innerHTML = chosen.colors.map(([shortLbl, pct, hex, shadeName]) => {
       const exactName = shadeName || shortLbl;
@@ -2464,6 +2567,17 @@
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       togglePieExplode();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (!document.getElementById('playView').classList.contains('hidden')) {
+      const isInspectingPast = state.reviewCursor >= 0 && state.reviewCursor < state.seenOrder.length - 1;
+      const displayedWork = isInspectingPast ? state.seenOrder[state.reviewCursor] : state.current;
+      const pctRevealed = state.showPct || state.answered || isInspectingPast;
+      if (displayedWork && pctRevealed) {
+        renderRadialCallouts(displayedWork, true, state.pieExploded);
+      }
     }
   });
 
